@@ -4,11 +4,24 @@
 <title>Homebase</title>
 <link rel="icon" href="icon.png">
 <script>/*es5*/
+window.HB_SIDE='tv';window.HB_VER='1.2';
+window.hbLog=(function(){
+  var U='https://hgbxafqhohafgjmpncsy.supabase.co/rest/v1/hb_logs',K='sb_publishable_0S2ZnMqGTIbuk3pKKnDCtg_ADTeDwVP';
+  var sid=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4),n=0,once={};
+  var f=function(kind,data,key){
+    if(key){if(once[key])return;once[key]=1}
+    if(++n>60)return;
+    try{var x=new XMLHttpRequest();x.open('POST',U,true);x.setRequestHeader('apikey',K);x.setRequestHeader('Content-Type','application/json');x.setRequestHeader('Prefer','return=minimal');
+      x.send(JSON.stringify({kind:String(kind).slice(0,40),side:window.HB_SIDE||'tv',room:window.HB_ROOM||null,sid:sid,ver:window.HB_VER||null,
+        ua:(kind==='load'||kind==='error')?navigator.userAgent.slice(0,300):null,data:data||null}))}catch(e){}
+  };
+  return f;
+})();
 (function(){
   var pending=null;
   window.showErr=function(t){var d=document.getElementById('err');if(!d){pending=t;return}d.style.display='block';
     var ua=(navigator.userAgent.match(/(Chrom(e|ium)\/\d+|Web0S[^;)]*|Version\/\d+|Firefox\/\d+)/g)||[]).join(' ');d.textContent=t+'  ['+(ua||navigator.userAgent)+']'};
-  window.onerror=function(msg,src,line){window.showErr('Something broke: '+msg+' (line '+line+')')};
+  window.onerror=function(msg,src,line){window.hbLog('error',{msg:String(msg).slice(0,300),line:line,src:String(src||'').slice(-60)});window.showErr('Something broke: '+msg+' (line '+line+')')};
   document.addEventListener('DOMContentLoaded',function(){if(pending)window.showErr(pending)});
   if(typeof globalThis==='undefined')window.globalThis=window;
   if(!Object.values)Object.values=function(o){var r=[],k;for(k in o)if(Object.prototype.hasOwnProperty.call(o,k))r.push(o[k]);return r};
@@ -60,7 +73,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Segoe UI",system-ui,
 <div id="lib"><h1>Game library</h1><div id="libnote" style="margin-bottom:18px;color:#6b7482"></div><div id="libgrid"></div></div>
 <div id="stage"><canvas id="cv"></canvas></div>
 <div id="toast"></div>
-<div id="ver" style="position:absolute;right:10px;top:6px;font-size:12px;color:#9aa3b0;z-index:5">v1.1</div>
+<div id="ver" style="position:absolute;right:10px;top:6px;font-size:12px;color:#9aa3b0;z-index:5">v1.2</div>
 <div id="err" style="display:none;position:absolute;left:0;right:0;bottom:0;z-index:99;background:#b91c1c;color:#fff;font:18px sans-serif;padding:10px 16px"></div>
 <script>const $ = (s) => document.querySelector(s);
 const cv = $("#cv"), ctx = cv.getContext("2d");
@@ -71,6 +84,7 @@ function fit() {
 }
 addEventListener("resize", fit);
 fit();
+hbLog("load", { w: innerWidth, h: innerHeight, dpr: window.devicePixelRatio || 1, rtc: !!window.RTCPeerConnection, peer: typeof Peer, qr: typeof qrcode });
 const players = {};
 let mode = "menu", game = null;
 function toast(t, ms = 2500) {
@@ -246,9 +260,12 @@ function host() {
   peer.on("open", () => {
     tries = 0;
     store("hb_room", room);
+    window.HB_ROOM = room;
     showJoin();
+    hbLog("peer_open", null, "po");
   });
   peer.on("error", (e) => {
+    hbLog("peer_error", { type: e.type });
     if (e.type === "unavailable-id") {
       peer.destroy();
       if (++tries > 3) {
@@ -279,6 +296,7 @@ function host() {
       conn.send({ type: "hello", slot, color: COLORS[slot] });
       addPlayer(slot, COLORS[slot]);
       players[slot].local = false;
+      hbLog("join", { slot, n: Object.keys(conns).length });
       conn.on("data", (m) => {
         if (typeof m === "string") m = JSON.parse(m);
         m.slot = slot;
@@ -289,6 +307,7 @@ function host() {
           delete conns[slot];
           removePlayer(slot);
           toast("Player ".concat(slot, " left"));
+          hbLog("leave", { slot });
         }
       });
     });
@@ -297,12 +316,14 @@ function host() {
 try {
   host();
 } catch (e) {
+  hbLog("host_fail", { msg: String(e && e.message) });
   $("#padurl").textContent = "Phones cannot link in this browser. Play with the remote: arrows and OK.";
 }
 function input(m) {
   const p = players[m.slot];
   if (!p) return;
   if (m.type === "aim") {
+    hbLog("first_aim", { slot: m.slot, x: m.x, y: m.y }, "aim" + m.slot);
     p.ax = m.x;
     p.ay = m.y;
     if (p.navAim) {
@@ -318,6 +339,7 @@ function input(m) {
     p.tilt = m.gamma;
     return;
   }
+  if (m.type === "btn" && m.down) hbLog("first_btn", { slot: m.slot, b: m.b, local: !!p.local }, "btn" + m.slot);
   if (m.type === "btn" && m.b === "home" && m.down) {
     goHome();
     return;
@@ -372,6 +394,7 @@ function goHome() {
 }
 const KEYS = { 37: "left", 38: "up", 39: "right", 40: "down", 13: "A", 32: "swing", 16: "B", 27: "home", 461: "home" };
 function keyEvt(e, down) {
+  if (down) hbLog("first_key", { code: e.keyCode, key: e.key }, "key");
   const k = KEYS[e.keyCode];
   if (!k) return;
   if (e.preventDefault) e.preventDefault();
@@ -389,6 +412,7 @@ function keyEvt(e, down) {
 }
 addEventListener("keydown", (e) => keyEvt(e, true));
 addEventListener("keyup", (e) => keyEvt(e, false));
+addEventListener("mousemove", () => hbLog("first_mouse", null, "mouse"));
 function mouseP() {
   const p = players[1];
   return p && p.local && mode === "game" ? p : null;
@@ -410,7 +434,7 @@ addEventListener("mouseup", (e) => {
   const p = mouseP();
   if (p) input({ type: "btn", b: "A", down: false, slot: p.slot });
 });
-let lastT = 0;
+let lastT = 0, frames = 0, t0 = 0;
 function startGame(G) {
   let list = Object.values(players);
   if (!list.length) {
@@ -423,7 +447,10 @@ function startGame(G) {
   $("#stage").style.display = "block";
   game = G(list.sort((a, b) => a.slot - b.slot));
   lastT = performance.now();
+  frames = 0;
+  t0 = lastT;
   requestAnimationFrame(loop);
+  hbLog("game", { name: G.name, players: list.length, local: list.filter((p) => p.local).length });
 }
 function loop(t) {
   if (mode !== "game") return;
@@ -434,10 +461,12 @@ function loop(t) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     game.draw(ctx);
   } catch (e) {
+    hbLog("game_crash", { msg: String(e.message).slice(0, 300) });
     showErr("Game crashed: " + e.message);
     goHome();
     return;
   }
+  if (++frames === 240) hbLog("fps", { fps: Math.round(24e4 / (t - t0)), w: W, h: H });
   requestAnimationFrame(loop);
 }
 function text(s, x, y, size, color = "#fff", align = "center", weight = 600) {

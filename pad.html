@@ -5,6 +5,22 @@
 <meta name="theme-color" content="#f2f2f7">
 <title>Homebase controller</title>
 <link rel="icon" href="icon.png">
+<script>/*es5*/
+window.HB_SIDE='phone';window.HB_VER='1.2';
+window.hbLog=(function(){
+  var U='https://hgbxafqhohafgjmpncsy.supabase.co/rest/v1/hb_logs',K='sb_publishable_0S2ZnMqGTIbuk3pKKnDCtg_ADTeDwVP';
+  var sid=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4),n=0,once={};
+  var f=function(kind,data,key){
+    if(key){if(once[key])return;once[key]=1}
+    if(++n>60)return;
+    try{var x=new XMLHttpRequest();x.open('POST',U,true);x.setRequestHeader('apikey',K);x.setRequestHeader('Content-Type','application/json');x.setRequestHeader('Prefer','return=minimal');
+      x.send(JSON.stringify({kind:String(kind).slice(0,40),side:window.HB_SIDE||'tv',room:window.HB_ROOM||null,sid:sid,ver:window.HB_VER||null,
+        ua:(kind==='load'||kind==='error')?navigator.userAgent.slice(0,300):null,data:data||null}))}catch(e){}
+  };
+  return f;
+})();
+window.onerror=function(msg,src,line){window.hbLog('error',{msg:String(msg).slice(0,300),line:line})};
+</script>
 <script src="vendor.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
@@ -100,10 +116,16 @@ function onMsg(m) {
   }
   if (m.type === "rumble" && navigator.vibrate) navigator.vibrate(m.ms || 60);
 }
+const T0 = Date.now();
+window.HB_ROOM = room || null;
+hbLog("load", { secure: window.isSecureContext, DO: "DeviceOrientationEvent" in window, DM: "DeviceMotionEvent" in window, app: /HomebaseRemote/.test(navigator.userAgent), room: !!room, w: innerWidth, h: innerHeight });
 function openConn() {
   $("#state").textContent = "Connecting";
   conn = peer.connect("homebase-tv-" + room, { metadata: { slot } });
-  conn.on("open", () => $("#state").textContent = "");
+  conn.on("open", () => {
+    $("#state").textContent = "";
+    hbLog("conn_open", { ms: Date.now() - T0 }, "co");
+  });
   conn.on("data", onMsg);
   conn.on("close", () => {
     $("#state").textContent = "Reconnecting";
@@ -120,6 +142,7 @@ function connect() {
   peer = new Peer();
   peer.on("open", openConn);
   peer.on("error", (e) => {
+    hbLog("peer_error", { type: e.type });
     if (e.type === "peer-unavailable") {
       $("#name").textContent = "No TV with code " + room;
       setTimeout(openConn, 3e3);
@@ -154,7 +177,7 @@ document.querySelectorAll("[data-b]").forEach((el) => {
   el.addEventListener("pointerleave", up);
   el.addEventListener("pointercancel", up);
 });
-let gotMotion = false;
+let gotMotion = false, nOri = 0, nMot = 0, hasAcc = false, hasRot = false;
 function wrap(d) {
   while (d > 180) d -= 360;
   while (d < -180) d += 360;
@@ -163,6 +186,7 @@ function wrap(d) {
 function onOrient(e) {
   if (e.alpha == null) return;
   gotMotion = true;
+  nOri++;
   last = { a: e.alpha, b: e.beta, g: e.gamma };
   if (!center) center = __spreadValues({}, last);
   const now = performance.now();
@@ -182,6 +206,9 @@ function onMotion(e) {
       send({ type: "wheel", r: Math.max(-1, Math.min(1, -ag.x / 5)) });
     }
   }
+  nMot++;
+  if (e.acceleration && e.acceleration.x != null) hasAcc = true;
+  if (e.rotationRate && e.rotationRate.alpha != null) hasRot = true;
   const a = e.acceleration || {};
   const mag = Math.hypot(a.x || 0, a.y || 0, a.z || 0);
   const now = performance.now();
@@ -204,8 +231,10 @@ $("#go").onclick = () => __async(null, null, function* () {
   }
   addEventListener("deviceorientation", onOrient);
   addEventListener("devicemotion", onMotion);
+  hbLog("start_tap", null, "st");
   setTimeout(() => {
     if (!gotMotion) $("#state").textContent = "No motion: use the D-pad and A";
+    hbLog("motion", { got: gotMotion, n: nOri, o: last, acc: hasAcc, rot: hasRot, nm: nMot }, "mo");
   }, 3e3);
   $("#motion").style.display = "none";
   try {
