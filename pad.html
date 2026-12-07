@@ -1,266 +1,101 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#f2f2f7">
-<title>Homebase controller</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#17153B">
+<title>Homebase Remote</title>
 <link rel="icon" href="icon.png">
-<script>/*es5*/
-window.HB_SIDE='phone';window.HB_VER='1.2';
-window.hbLog=(function(){
+<style>
+@font-face{font-family:Fredoka;font-weight:500;src:url(fredoka-500.woff2) format('woff2')}
+@font-face{font-family:Fredoka;font-weight:700;src:url(fredoka-700.woff2) format('woff2')}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:none}
+html,body{margin:0;height:100%;background:#17153B;color:#FFF7E6;font-family:Fredoka,system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:500;overflow:hidden;overscroll-behavior:none}
+body{--pc:#45C4F9}
+#app{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column}
+#bar{height:54px;display:flex;align-items:center;padding:0 12px;flex:none}
+#bar .dot{width:22px;height:22px;border-radius:50%;margin-right:10px;flex:none}
+#bar .nm{font-weight:700;font-size:19px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bar .st{font-size:13px;color:rgba(255,247,230,.6);margin:0 10px;white-space:nowrap}
+#bar .mn{width:48px;height:40px;border-radius:12px;background:#2E236C;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+#stage{flex:1;position:relative;overflow:hidden}
+.b{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;border-radius:26px;background:#2E236C;color:#FFF7E6;font-size:22px;box-shadow:0 7px 0 rgba(0,0,0,.3);line-height:1.1;padding:4px}
+.b.on{transform:translateY(5px);box-shadow:0 2px 0 rgba(0,0,0,.3);filter:brightness(1.3)}
+.b.pri{background:var(--pc);color:#17153B}
+.title{position:absolute;left:0;right:0;text-align:center;font-size:7vmin;font-weight:700;padding:0 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hint{position:absolute;left:0;right:0;text-align:center;font-size:4.4vmin;color:rgba(255,247,230,.72);padding:0 18px}
+.hint.big{font-size:5.4vmin;line-height:1.35}
+.hint.turn{font-size:3vmax;color:#FFD23F}
+.joy{position:absolute;border-radius:50%;background:#2E236C;box-shadow:inset 0 0 0 6px #433D8B}
+.knob{position:absolute;left:31%;top:31%;width:38%;height:38%;border-radius:50%;background:var(--pc);box-shadow:0 6px 0 rgba(0,0,0,.3)}
+.pad{position:absolute;border-radius:30px;background:#231C5A;border:4px dashed #433D8B;display:flex;flex-direction:column;align-items:center;justify-content:center;color:rgba(255,247,230,.6);font-size:5vmin}
+.pad.flash{background:var(--pc)}
+.pad .arrow{font-size:26vmin;line-height:1;color:var(--pc)}
+.rot{position:absolute;left:0;top:0;transform-origin:0 0}
+.wheel{position:absolute;border-radius:50%;border:1.6vmax solid var(--pc)}
+.wheel div{position:absolute;left:44%;top:0;width:12%;height:50%;background:var(--pc);transform-origin:50% 100%}
+.screen{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;background:#17153B;z-index:20}
+.screen.top{position:fixed;z-index:30;justify-content:flex-start;padding-top:8vh;overflow:auto;touch-action:pan-y}
+.screen h2{margin:10px 0 6px;font-size:28px}.screen p{margin:0 0 14px;color:rgba(255,247,230,.72);font-size:17px;max-width:320px;line-height:1.35}
+.logo{width:84px;height:84px;border-radius:20px}
+.txt{touch-action:auto;-webkit-user-select:text;user-select:text;font:700 24px Fredoka,system-ui,sans-serif;text-align:center;width:250px;max-width:80vw;padding:12px;border-radius:16px;border:3px solid #433D8B;background:#231C5A;color:#FFF7E6;outline:none;margin:8px 0}
+.txt.code{letter-spacing:10px;font-size:34px;text-transform:uppercase}.txt.bad{border-color:#FF5D73}
+.btn2{touch-action:manipulation;font:700 20px Fredoka,system-ui,sans-serif;border:none;border-radius:18px;padding:14px 22px;margin:7px 0;min-width:250px;max-width:88vw;background:var(--pc);color:#17153B;box-shadow:0 6px 0 rgba(0,0,0,.3)}
+.btn2.ghost{background:#2E236C;color:#FFF7E6}.btn2:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.dots{display:flex;flex-wrap:wrap;justify-content:center;max-width:300px;margin:6px 0}
+.cdot{width:46px;height:46px;border-radius:50%;margin:6px;border:4px solid transparent}.cdot.sel{border-color:#FFF7E6}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;touch-action:pan-y;background:#231C5A;border-radius:26px 26px 0 0;padding:14px 18px 22px;z-index:40;display:flex;flex-direction:column;align-items:center;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+.sheet h3{margin:8px 0 4px;font-size:21px}.sheet p{margin:2px 0 8px;color:rgba(255,247,230,.7);font-size:15px;text-align:center}
+.sheet .btn2{min-width:0;width:100%;font-size:17px;padding:12px}
+.prow{display:flex;align-items:center;width:100%;margin:4px 0}.prow span{flex:1;font-weight:700;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini{touch-action:manipulation;font:700 14px Fredoka,system-ui,sans-serif;border:none;border-radius:12px;padding:9px 12px;margin-left:8px;background:#433D8B;color:#FFF7E6}.mini.red{background:#FF5D73;color:#17153B}
+.ver{font-size:12px!important;opacity:.6}
+.spin{width:46px;height:46px;border-radius:50%;border:6px solid #433D8B;border-top-color:var(--pc);animation:sp 1s linear infinite;margin-bottom:10px}
+@keyframes sp{to{transform:rotate(360deg)}}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:26px;background:#FFF7E6;color:#17153B;padding:10px 18px;border-radius:999px;font-weight:700;font-size:15px;display:none;z-index:60;max-width:90vw;text-align:center}
+#err{display:none;position:fixed;left:0;right:0;top:0;z-index:99;background:#b91c1c;color:#fff;font:14px sans-serif;padding:8px 12px}
+</style></head><body>
+<div id="app"></div><div id="toast"></div><div id="err"></div>
+<script>window.HB_SIDE='phone';window.HB_VER='2.0.0';
+(function(){
+  var S=window.HB_SIDE,V=window.HB_VER;
   var U='https://hgbxafqhohafgjmpncsy.supabase.co/rest/v1/hb_logs',K='sb_publishable_0S2ZnMqGTIbuk3pKKnDCtg_ADTeDwVP';
   var sid=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4),n=0,once={};
-  var f=function(kind,data,key){
+  window.hbLog=function(kind,data,key){
+    if(window.HB_NOLOG)return;
     if(key){if(once[key])return;once[key]=1}
-    if(++n>60)return;
+    if(++n>90)return;
+    post(JSON.stringify({kind:String(kind).slice(0,40),side:S,room:window.HB_ROOM||null,sid:sid,ver:V,ua:(kind==='load'||kind==='error'||kind==='env')?navigator.userAgent.slice(0,300):null,data:data||null}),0);
+  };
+  // one report was lost on a real TV, so a failed report is tried again twice
+  function post(body,tries){
     try{var x=new XMLHttpRequest();x.open('POST',U,true);x.setRequestHeader('apikey',K);x.setRequestHeader('Content-Type','application/json');x.setRequestHeader('Prefer','return=minimal');
-      x.send(JSON.stringify({kind:String(kind).slice(0,40),side:window.HB_SIDE||'tv',room:window.HB_ROOM||null,sid:sid,ver:window.HB_VER||null,
-        ua:(kind==='load'||kind==='error')?navigator.userAgent.slice(0,300):null,data:data||null}))}catch(e){}
+      var again=function(){if(tries<2)setTimeout(function(){post(body,tries+1)},4000+tries*6000)};
+      x.onerror=again;x.ontimeout=again;x.onload=function(){if(x.status>=500||x.status===0)again()};x.timeout=15000;x.send(body)}catch(e){}
+  }
+  setTimeout(function(){window.hbLog('env',{w:window.innerWidth,h:window.innerHeight,lang:navigator.language||null,on:navigator.onLine,rtc:!!(window.RTCPeerConnection||window.webkitRTCPeerConnection),ws:!!window.WebSocket,touch:'ontouchstart' in window},'env')},6000);
+  var pending=null;
+  window.showErr=function(t){var d=document.getElementById('err');if(!d){pending=t;return}d.style.display='block';d.textContent=t;clearTimeout(window._errT);window._errT=setTimeout(function(){d.style.display='none'},15000)};
+  window.onerror=function(msg,src,line,col,err){
+    window.hbLog('error',{msg:String(msg).slice(0,300),line:line,col:col,stack:err&&err.stack?String(err.stack).slice(0,700):null});
+    window.showErr('Something broke: '+msg+' (line '+line+'). It was reported automatically.');
   };
-  return f;
+  window.addEventListener('unhandledrejection',function(e){var r=e&&e.reason;window.hbLog('error',{msg:'promise: '+String(r&&r.message||r).slice(0,300)})});
+  document.addEventListener('DOMContentLoaded',function(){if(pending)window.showErr(pending)});
+  if(typeof globalThis==='undefined')window.globalThis=window;
+  if(!Object.values)Object.values=function(o){var r=[],k;for(k in o)if(Object.prototype.hasOwnProperty.call(o,k))r.push(o[k]);return r};
+  if(!Object.entries)Object.entries=function(o){var r=[],k;for(k in o)if(Object.prototype.hasOwnProperty.call(o,k))r.push([k,o[k]]);return r};
+  if(!Object.fromEntries)Object.fromEntries=function(a){var o={};Array.prototype.forEach.call(a,function(e){o[e[0]]=e[1]});return o};
+  if(window.Promise&&!Promise.prototype.finally)Promise.prototype.finally=function(f){return this.then(function(v){return Promise.resolve(f()).then(function(){return v})},function(e){return Promise.resolve(f()).then(function(){throw e})})};
+  if(!String.prototype.padStart)String.prototype.padStart=function(n,c){var s=String(this);c=c||' ';while(s.length<n)s=c+s;return s};
+  if(!Array.prototype.flat)Array.prototype.flat=function(){return this.reduce(function(a,b){return a.concat(b)},[])};
+  if(window.Element&&!Element.prototype.closest)Element.prototype.closest=function(s){var e=this;while(e&&e.nodeType===1){if((e.matches||e.webkitMatchesSelector||e.msMatchesSelector).call(e,s))return e;e=e.parentNode}return null};
+  var P=window.CanvasRenderingContext2D&&CanvasRenderingContext2D.prototype;
+  if(P&&!P.roundRect)P.roundRect=function(x,y,w,h,r){if(typeof r!=='number')r=(r&&r[0])||0;r=Math.min(r,Math.abs(w)/2,Math.abs(h)/2);this.moveTo(x+r,y);this.lineTo(x+w-r,y);this.arcTo(x+w,y,x+w,y+r,r);this.lineTo(x+w,y+h-r);this.arcTo(x+w,y+h,x+w-r,y+h,r);this.lineTo(x+r,y+h);this.arcTo(x,y+h,x,y+h-r,r);this.lineTo(x,y+r);this.arcTo(x,y,x+r,y,r);this.closePath()};
+  if(P&&!P.ellipse)P.ellipse=function(x,y,rx,ry,rot,a0,a1,ccw){this.save();this.translate(x,y);this.rotate(rot||0);this.scale(rx,ry);this.arc(0,0,1,a0,a1,ccw);this.restore()};
+  if(!window.RTCPeerConnection&&window.webkitRTCPeerConnection)window.RTCPeerConnection=window.webkitRTCPeerConnection;
+  if(!window.requestAnimationFrame)window.requestAnimationFrame=function(f){return setTimeout(function(){f(Date.now())},16)};
+  if(!window.performance)window.performance={};if(!performance.now){var t0=Date.now();performance.now=function(){return Date.now()-t0}}
 })();
-window.onerror=function(msg,src,line){window.hbLog('error',{msg:String(msg).slice(0,300),line:line})};
 </script>
-<script src="vendor.js"></script>
-<style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
-body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#f2f2f7;color:#1c1c1e;height:100vh;display:flex;flex-direction:column;align-items:center;overflow:hidden}
-#bar{width:100%;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
-#who{font-weight:600;display:flex;gap:8px;align-items:center}
-#dot{width:14px;height:14px;border-radius:50%;background:#aaa}
-#state{font-size:13px;color:#8e8e93}
-.remote{flex:1;width:min(92vw,360px);background:#fff;border-radius:44px;margin:6px 0 18px;box-shadow:0 2px 14px rgba(0,0,0,.08);display:flex;flex-direction:column;align-items:center;justify-content:space-around;padding:22px 0}
-.dpad{position:relative;width:150px;height:150px}
-.dpad button{position:absolute;width:50px;height:50px;border:none;background:#2c2c2e;color:#fff;font-size:18px}
-.up{left:50px;top:0;border-radius:10px 10px 0 0}.down{left:50px;bottom:0;border-radius:0 0 10px 10px}
-.left{left:0;top:50px;border-radius:10px 0 0 10px}.right{right:0;top:50px;border-radius:0 10px 10px 0}
-.mid{position:absolute;left:50px;top:50px;width:50px;height:50px;background:#2c2c2e}
-.big{width:96px;height:96px;border-radius:50%;border:none;background:#2c2c2e;color:#fff;font-size:34px;font-weight:700}
-.row{display:flex;gap:22px;align-items:center}
-.sm{width:52px;height:52px;border-radius:50%;border:none;background:#e5e5ea;font-size:22px;font-weight:600;color:#1c1c1e}
-.num{width:64px;height:64px;border-radius:50%;border:none;background:#e5e5ea;font-size:24px;font-weight:700}
-button.on{filter:brightness(1.6);transform:scale(.95)}
-.pill{border:none;border-radius:999px;padding:10px 18px;font-size:15px;font-weight:600;background:#007aff;color:#fff}
-.pill.grey{background:#e5e5ea;color:#1c1c1e}
-#motion{position:fixed;inset:0;background:rgba(242,242,247,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:30px;text-align:center}
-#motion p{color:#636366;margin:0;max-width:300px;line-height:1.4}
-</style></head><body>
-<div id="bar"><div id="who"><span id="dot"></span><span id="name">Connecting...</span></div>
-<div style="display:flex;gap:8px;align-items:center"><span id="state"></span><button class="pill grey" id="center">Center</button></div></div>
-<div class="remote">
-  <div class="dpad"><button class="up" data-b="up">&#9650;</button><button class="left" data-b="left">&#9664;</button><div class="mid"></div><button class="right" data-b="right">&#9654;</button><button class="down" data-b="down">&#9660;</button></div>
-  <button class="big" data-b="A">A</button>
-  <div class="row"><button class="sm" data-b="minus">&minus;</button><button class="sm" data-b="home">&#8962;</button><button class="sm" data-b="plus">+</button></div>
-  <div class="row"><button class="num" data-b="1">1</button><button class="num" data-b="2">2</button></div>
-  <button class="big" style="width:76px;height:76px;font-size:26px;background:#48484a" data-b="B">B</button>
-</div>
-<div id="appbar" style="display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:9;background:#fff;border-radius:16px;box-shadow:0 2px 14px rgba(0,0,0,.12);padding:12px 14px;align-items:center;gap:12px">
-<img src="icon.png" style="width:40px;height:40px;border-radius:10px"><div style="flex:1;font-size:14px;color:#3a3a3c">Got the Homebase Remote app?</div>
-<a id="openapp" class="pill" style="text-decoration:none;touch-action:auto">Open in app</a><span id="closebar" style="font-size:22px;color:#8e8e93;padding:0 4px;touch-action:auto">&times;</span></div>
-<div id="roomform" style="position:fixed;inset:0;background:#f2f2f7;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:30px;text-align:center;z-index:5">
-<img src="icon.png" style="width:90px;height:90px"><h2 style="margin:0">Join the TV</h2><p style="color:#636366;margin:0">Type the 4-letter code shown at the bottom of the TV screen.</p>
-<input id="code" maxlength="4" autocapitalize="characters" style="font-size:32px;letter-spacing:8px;text-align:center;width:200px;padding:10px;border-radius:14px;border:1px solid #d1d1d6;text-transform:uppercase;touch-action:auto;user-select:text;-webkit-user-select:text">
-<button class="pill" id="join">Join</button></div>
-<div id="motion"><h2 style="margin:0">Turn on motion</h2>
-<p>Point the top of your phone at the TV, then tap Start. Your phone becomes the pointer, and you swing it to throw and bowl.</p>
-<button class="pill" id="go">Start</button></div>
-<script>var __defProp = Object.defineProperty;
-var __getOwnPropSymbols = Object.getOwnPropertySymbols;
-var __hasOwnProp = Object.prototype.hasOwnProperty;
-var __propIsEnum = Object.prototype.propertyIsEnumerable;
-var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
-var __spreadValues = (a, b) => {
-  for (var prop in b || (b = {}))
-    if (__hasOwnProp.call(b, prop))
-      __defNormalProp(a, prop, b[prop]);
-  if (__getOwnPropSymbols)
-    for (var prop of __getOwnPropSymbols(b)) {
-      if (__propIsEnum.call(b, prop))
-        __defNormalProp(a, prop, b[prop]);
-    }
-  return a;
-};
-var __async = (__this, __arguments, generator) => {
-  return new Promise((resolve, reject) => {
-    var fulfilled = (value) => {
-      try {
-        step(generator.next(value));
-      } catch (e) {
-        reject(e);
-      }
-    };
-    var rejected = (value) => {
-      try {
-        step(generator.throw(value));
-      } catch (e) {
-        reject(e);
-      }
-    };
-    var step = (x) => x.done ? resolve(x.value) : Promise.resolve(x.value).then(fulfilled, rejected);
-    step((generator = generator.apply(__this, __arguments)).next());
-  });
-};
-const $ = (s) => document.querySelector(s);
-let slot = 0, center = null, last = { a: 0, b: 0, g: 0 }, lastSend = 0, lastSwing = 0;
-let room = (new URLSearchParams(location.search).get("room") || "").toUpperCase().replace(/[^A-Z]/g, "");
-let peer = null, conn = null;
-function onMsg(m) {
-  if (typeof m === "string") m = JSON.parse(m);
-  if (m.type === "hello") {
-    slot = m.slot;
-    $("#name").textContent = "Player " + slot;
-    $("#dot").style.background = m.color;
-  }
-  if (m.type === "full") {
-    $("#name").textContent = "4 players already";
-  }
-  if (m.type === "rumble" && navigator.vibrate) navigator.vibrate(m.ms || 60);
-}
-const T0 = Date.now();
-window.HB_ROOM = room || null;
-hbLog("load", { secure: window.isSecureContext, DO: "DeviceOrientationEvent" in window, DM: "DeviceMotionEvent" in window, app: /HomebaseRemote/.test(navigator.userAgent), room: !!room, w: innerWidth, h: innerHeight });
-function openConn() {
-  $("#state").textContent = "Connecting";
-  conn = peer.connect("homebase-tv-" + room, { metadata: { slot } });
-  conn.on("open", () => {
-    $("#state").textContent = "";
-    hbLog("conn_open", { ms: Date.now() - T0 }, "co");
-  });
-  conn.on("data", onMsg);
-  conn.on("close", () => {
-    $("#state").textContent = "Reconnecting";
-    $("#dot").style.background = "#aaa";
-    setTimeout(openConn, 1500);
-  });
-}
-function connect() {
-  if (!room) {
-    $("#roomform").style.display = "flex";
-    return;
-  }
-  $("#roomform").style.display = "none";
-  peer = new Peer();
-  peer.on("open", openConn);
-  peer.on("error", (e) => {
-    hbLog("peer_error", { type: e.type });
-    if (e.type === "peer-unavailable") {
-      $("#name").textContent = "No TV with code " + room;
-      setTimeout(openConn, 3e3);
-    } else {
-      $("#state").textContent = "Connection problem";
-      setTimeout(() => {
-        if (peer.disconnected && !peer.destroyed) peer.reconnect();
-      }, 3e3);
-    }
-  });
-  peer.on("disconnected", () => setTimeout(() => {
-    if (!peer.destroyed) peer.reconnect();
-  }, 2e3));
-}
-const send = (m) => {
-  if (conn && conn.open) conn.send(m);
-};
-document.querySelectorAll("[data-b]").forEach((el) => {
-  const b = el.dataset.b;
-  el.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    el.classList.add("on");
-    send({ type: "btn", b, down: true });
-    navigator.vibrate && navigator.vibrate(8);
-  });
-  const up = () => {
-    if (!el.classList.contains("on")) return;
-    el.classList.remove("on");
-    send({ type: "btn", b, down: false });
-  };
-  el.addEventListener("pointerup", up);
-  el.addEventListener("pointerleave", up);
-  el.addEventListener("pointercancel", up);
-});
-let gotMotion = false, nOri = 0, nMot = 0, hasAcc = false, hasRot = false;
-function wrap(d) {
-  while (d > 180) d -= 360;
-  while (d < -180) d += 360;
-  return d;
-}
-function onOrient(e) {
-  if (e.alpha == null) return;
-  gotMotion = true;
-  nOri++;
-  last = { a: e.alpha, b: e.beta, g: e.gamma };
-  if (!center) center = __spreadValues({}, last);
-  const now = performance.now();
-  if (now - lastSend < 33) return;
-  lastSend = now;
-  const x = -wrap(last.a - center.a) / 25, y = -(last.b - center.b) / 18;
-  send({ type: "aim", x: Math.max(-1.2, Math.min(1.2, x)), y: Math.max(-1.2, Math.min(1.2, y)) });
-  send({ type: "tilt", beta: last.b - center.b, gamma: last.g });
-}
-let lastWheel = 0;
-function onMotion(e) {
-  const ag = e.accelerationIncludingGravity || {};
-  if (ag.x != null) {
-    const n = performance.now();
-    if (n - lastWheel > 33) {
-      lastWheel = n;
-      send({ type: "wheel", r: Math.max(-1, Math.min(1, -ag.x / 5)) });
-    }
-  }
-  nMot++;
-  if (e.acceleration && e.acceleration.x != null) hasAcc = true;
-  if (e.rotationRate && e.rotationRate.alpha != null) hasRot = true;
-  const a = e.acceleration || {};
-  const mag = Math.hypot(a.x || 0, a.y || 0, a.z || 0);
-  const now = performance.now();
-  if (mag > 14 && now - lastSwing > 700) {
-    lastSwing = now;
-    send({ type: "swing", power: Math.min(1, (mag - 10) / 25), gamma: last.g });
-    navigator.vibrate && navigator.vibrate(40);
-  }
-}
-$("#center").onclick = () => {
-  center = __spreadValues({}, last);
-};
-$("#go").onclick = () => __async(null, null, function* () {
-  try {
-    if (typeof DeviceOrientationEvent !== "undefined" && DeviceOrientationEvent.requestPermission) {
-      yield DeviceOrientationEvent.requestPermission();
-      yield DeviceMotionEvent.requestPermission();
-    }
-  } catch (e) {
-  }
-  addEventListener("deviceorientation", onOrient);
-  addEventListener("devicemotion", onMotion);
-  hbLog("start_tap", null, "st");
-  setTimeout(() => {
-    if (!gotMotion) $("#state").textContent = "No motion: use the D-pad and A";
-    hbLog("motion", { got: gotMotion, n: nOri, o: last, acc: hasAcc, rot: hasRot, nm: nMot }, "mo");
-  }, 3e3);
-  $("#motion").style.display = "none";
-  try {
-    yield document.documentElement.requestFullscreen();
-  } catch (e) {
-  }
-  try {
-    yield navigator.wakeLock.request("screen");
-  } catch (e) {
-  }
-});
-$("#join").onclick = () => {
-  const v = $("#code").value.toUpperCase().replace(/[^A-Z]/g, "");
-  if (v.length === 4) {
-    room = v;
-    history.replaceState(null, "", "?room=" + v);
-    connect();
-  }
-};
-function appBar() {
-  if (!/Android/i.test(navigator.userAgent) || /HomebaseRemote/.test(navigator.userAgent) || !room) return;
-  const fb = encodeURIComponent(location.href);
-  $("#openapp").href = "intent://join?room=".concat(room, "#Intent;scheme=homebase;package=com.homebase.remote;S.browser_fallback_url=").concat(fb, ";end");
-  $("#appbar").style.display = "flex";
-  $("#closebar").onclick = () => $("#appbar").style.display = "none";
-}
-connect();
-appBar();
-</script></body></html>
+<script src="pad.js?v=mxdntcea"></script>
+</body></html>
