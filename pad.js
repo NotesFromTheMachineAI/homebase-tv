@@ -6085,7 +6085,7 @@
     if (!A.app && /Android/i.test(navigator.userAgent) && A.room) item("Open in the Homebase Remote app", () => {
       send({ t: "bye" });
       A.stop = "app";
-      location.href = "intent://join?room=" + A.room + "&id=" + A.id + "#Intent;scheme=homebase;package=com.homebase.remote;S.browser_fallback_url=" + encodeURIComponent(location.href) + ";end";
+      location.href = "intent://join?room=" + A.room + "&id=" + A.id + "&n=" + encodeURIComponent(A.prof.n) + "&c=" + A.prof.c + "&f=" + A.prof.f + "#Intent;scheme=homebase;package=com.homebase.remote;S.browser_fallback_url=" + encodeURIComponent(location.href) + ";end";
     });
     item("Join a different TV", () => {
       close();
@@ -6143,7 +6143,7 @@
       x.onload = () => {
         try {
           const j = JSON.parse(x.responseText);
-          if (j.b && j.b !== "mxdntcea" && (!A.lay || A.lay.l === "nav" || A.lay.l === "wait")) location.replace(location.pathname + "?room=" + A.room + "&v=" + j.b);
+          if (j.b && j.b !== "mxdo56ti" && (!A.lay || A.lay.l === "nav" || A.lay.l === "wait")) location.replace(location.pathname + "?room=" + A.room + "&v=" + j.b);
         } catch (e) {
         }
       };
@@ -6161,12 +6161,16 @@
     } catch (e) {
       A.prof = null;
     }
+    if (!A.prof && q.get("n")) {
+      A.prof = { n: String(q.get("n")).replace(/[<>]/g, "").slice(0, 12) || "Player", c: Math.max(0, Math.min(7, q.get("c") | 0)), f: Math.max(0, Math.min(7, q.get("f") | 0)) };
+      ls.set("hb_prof", JSON.stringify(A.prof));
+    }
     if (A.prof) A.color = A.prof.c;
     A.motion = ls.get("hb_motion") !== "0";
     buildShell();
     paintBar();
     if (!needsPermission()) startSensors();
-    log2("load", { secure: window.isSecureContext, DM: "DeviceMotionEvent" in window, app: A.app, room: !!A.room, w: window.innerWidth, h: window.innerHeight, prof: !!A.prof, build: "mxdntcea" });
+    log2("load", { secure: window.isSecureContext, DM: "DeviceMotionEvent" in window, app: A.app, room: !!A.room, w: window.innerWidth, h: window.innerHeight, prof: !!A.prof, build: "mxdo56ti" });
     setTimeout(() => log2("motion", { ok: sens.ok, n: sens.events, rot: sens.hasRot, lin: sens.hasLin, g: sens.G.map((v) => +v.toFixed(1)) }, "mo"), 4e3);
     if (!A.prof) showProfile(true);
     else if (A.room.length !== 4) showCode();

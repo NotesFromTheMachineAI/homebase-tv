@@ -12816,7 +12816,7 @@
       x.onload = () => {
         try {
           const j = JSON.parse(x.responseText);
-          if (j.b && j.b !== "mxdntcea") {
+          if (j.b && j.b !== "mxdo56ti") {
             S2.updateReady = true;
             S2.newBuild = j.b;
           }
@@ -12835,7 +12835,7 @@
     startNet();
     playMusic("menu");
     const b = backing();
-    log("load", { w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio || 1, bw: b.bw, bh: b.bh, rtc: !!window.RTCPeerConnection, ac: !!(window.AudioContext || window.webkitAudioContext), build: "mxdntcea" });
+    log("load", { w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio || 1, bw: b.bw, bh: b.bh, rtc: !!window.RTCPeerConnection, ac: !!(window.AudioContext || window.webkitAudioContext), build: "mxdo56ti" });
     if (document.fonts && document.fonts.load) {
       try {
         document.fonts.load("700 30px Fredoka");
