@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#f2f2f7">
+<title>Homebase controller</title>
+<link rel="icon" href="icon.png">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
+body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#f2f2f7;color:#1c1c1e;height:100vh;display:flex;flex-direction:column;align-items:center;overflow:hidden}
+#bar{width:100%;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
+#who{font-weight:600;display:flex;gap:8px;align-items:center}
+#dot{width:14px;height:14px;border-radius:50%;background:#aaa}
+#state{font-size:13px;color:#8e8e93}
+.remote{flex:1;width:min(92vw,360px);background:#fff;border-radius:44px;margin:6px 0 18px;box-shadow:0 2px 14px rgba(0,0,0,.08);display:flex;flex-direction:column;align-items:center;justify-content:space-around;padding:22px 0}
+.dpad{position:relative;width:150px;height:150px}
+.dpad button{position:absolute;width:50px;height:50px;border:none;background:#2c2c2e;color:#fff;font-size:18px}
+.up{left:50px;top:0;border-radius:10px 10px 0 0}.down{left:50px;bottom:0;border-radius:0 0 10px 10px}
+.left{left:0;top:50px;border-radius:10px 0 0 10px}.right{right:0;top:50px;border-radius:0 10px 10px 0}
+.mid{position:absolute;left:50px;top:50px;width:50px;height:50px;background:#2c2c2e}
+.big{width:96px;height:96px;border-radius:50%;border:none;background:#2c2c2e;color:#fff;font-size:34px;font-weight:700}
+.row{display:flex;gap:22px;align-items:center}
+.sm{width:52px;height:52px;border-radius:50%;border:none;background:#e5e5ea;font-size:22px;font-weight:600;color:#1c1c1e}
+.num{width:64px;height:64px;border-radius:50%;border:none;background:#e5e5ea;font-size:24px;font-weight:700}
+button.on{filter:brightness(1.6);transform:scale(.95)}
+.pill{border:none;border-radius:999px;padding:10px 18px;font-size:15px;font-weight:600;background:#007aff;color:#fff}
+.pill.grey{background:#e5e5ea;color:#1c1c1e}
+#motion{position:fixed;inset:0;background:rgba(242,242,247,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:30px;text-align:center}
+#motion p{color:#636366;margin:0;max-width:300px;line-height:1.4}
+</style></head><body>
+<div id="bar"><div id="who"><span id="dot"></span><span id="name">Connecting...</span></div>
+<div style="display:flex;gap:8px;align-items:center"><span id="state"></span><button class="pill grey" id="center">Center</button></div></div>
+<div class="remote">
+  <div class="dpad"><button class="up" data-b="up">&#9650;</button><button class="left" data-b="left">&#9664;</button><div class="mid"></div><button class="right" data-b="right">&#9654;</button><button class="down" data-b="down">&#9660;</button></div>
+  <button class="big" data-b="A">A</button>
+  <div class="row"><button class="sm" data-b="minus">&minus;</button><button class="sm" data-b="home">&#8962;</button><button class="sm" data-b="plus">+</button></div>
+  <div class="row"><button class="num" data-b="1">1</button><button class="num" data-b="2">2</button></div>
+  <button class="big" style="width:76px;height:76px;font-size:26px;background:#48484a" data-b="B">B</button>
+</div>
+<div id="roomform" style="position:fixed;inset:0;background:#f2f2f7;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:30px;text-align:center;z-index:5">
+<img src="icon.png" style="width:90px;height:90px"><h2 style="margin:0">Join the TV</h2><p style="color:#636366;margin:0">Type the 4-letter code shown at the bottom of the TV screen.</p>
+<input id="code" maxlength="4" autocapitalize="characters" style="font-size:32px;letter-spacing:8px;text-align:center;width:200px;padding:10px;border-radius:14px;border:1px solid #d1d1d6;text-transform:uppercase;touch-action:auto;user-select:text;-webkit-user-select:text">
+<button class="pill" id="join">Join</button></div>
+<div id="motion"><h2 style="margin:0">Turn on motion</h2>
+<p>Point the top of your phone at the TV, then tap Start. Your phone becomes the pointer, and you swing it to throw and bowl.</p>
+<button class="pill" id="go">Start</button></div>
+<script>
+const $=s=>document.querySelector(s);
+let slot=0, center=null, last={a:0,b:0,g:0}, lastSend=0, lastSwing=0;
+let room=(new URLSearchParams(location.search).get('room')||'').toUpperCase().replace(/[^A-Z]/g,'');
+let peer=null, conn=null;
+function onMsg(m){if(typeof m==='string')m=JSON.parse(m);
+  if(m.type==='hello'){slot=m.slot;$('#name').textContent='Player '+slot;$('#dot').style.background=m.color}
+  if(m.type==='full'){$('#name').textContent='4 players already'}
+  if(m.type==='rumble'&&navigator.vibrate)navigator.vibrate(m.ms||60)}
+function openConn(){
+  $('#state').textContent='Connecting';
+  conn=peer.connect('homebase-tv-'+room,{metadata:{slot}});
+  conn.on('open',()=>$('#state').textContent='');
+  conn.on('data',onMsg);
+  conn.on('close',()=>{$('#state').textContent='Reconnecting';$('#dot').style.background='#aaa';setTimeout(openConn,1500)});
+}
+function connect(){
+  if(!room){$('#roomform').style.display='flex';return}
+  $('#roomform').style.display='none';
+  peer=new Peer();
+  peer.on('open',openConn);
+  peer.on('error',e=>{
+    if(e.type==='peer-unavailable'){$('#name').textContent='No TV with code '+room;setTimeout(openConn,3000)}
+    else{$('#state').textContent='Connection problem';setTimeout(()=>{if(peer.disconnected&&!peer.destroyed)peer.reconnect()},3000)}});
+  peer.on('disconnected',()=>setTimeout(()=>{if(!peer.destroyed)peer.reconnect()},2000));
+}
+const send=m=>{if(conn&&conn.open)conn.send(m)};
+document.querySelectorAll('[data-b]').forEach(el=>{
+  const b=el.dataset.b;
+  el.addEventListener('pointerdown',e=>{e.preventDefault();el.classList.add('on');send({type:'btn',b,down:true});navigator.vibrate&&navigator.vibrate(8)});
+  const up=()=>{if(!el.classList.contains('on'))return;el.classList.remove('on');send({type:'btn',b,down:false})};
+  el.addEventListener('pointerup',up);el.addEventListener('pointerleave',up);el.addEventListener('pointercancel',up);
+});
+function wrap(d){while(d>180)d-=360;while(d<-180)d+=360;return d}
+function onOrient(e){
+  if(e.alpha==null)return;
+  last={a:e.alpha,b:e.beta,g:e.gamma};
+  if(!center)center={...last};
+  const now=performance.now();if(now-lastSend<33)return;lastSend=now;
+  const x=-wrap(last.a-center.a)/25, y=-(last.b-center.b)/18;
+  send({type:'aim',x:Math.max(-1.2,Math.min(1.2,x)),y:Math.max(-1.2,Math.min(1.2,y))});
+  send({type:'tilt',beta:last.b-center.b,gamma:last.g});
+}
+let lastWheel=0;
+function onMotion(e){
+  const ag=e.accelerationIncludingGravity||{};
+  if(ag.x!=null){const n=performance.now();if(n-lastWheel>33){lastWheel=n;send({type:'wheel',r:Math.max(-1,Math.min(1,-ag.x/5))})}}
+  const a=e.acceleration||{};const mag=Math.hypot(a.x||0,a.y||0,a.z||0);
+  const now=performance.now();
+  if(mag>14&&now-lastSwing>700){lastSwing=now;send({type:'swing',power:Math.min(1,(mag-10)/25),gamma:last.g});navigator.vibrate&&navigator.vibrate(40)}
+}
+$('#center').onclick=()=>{center={...last}};
+$('#go').onclick=async()=>{
+  try{
+    if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){await DeviceOrientationEvent.requestPermission();await DeviceMotionEvent.requestPermission()}
+  }catch(e){}
+  addEventListener('deviceorientation',onOrient);addEventListener('devicemotion',onMotion);
+  $('#motion').style.display='none';
+  try{await document.documentElement.requestFullscreen()}catch(e){}
+  try{await navigator.wakeLock.request('screen')}catch(e){}
+};
+$('#join').onclick=()=>{const v=$('#code').value.toUpperCase().replace(/[^A-Z]/g,'');if(v.length===4){room=v;history.replaceState(null,'','?room='+v);connect()}};
+connect();
+</script></body></html>
