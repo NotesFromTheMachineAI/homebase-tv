@@ -38,6 +38,9 @@ button.on{filter:brightness(1.6);transform:scale(.95)}
   <div class="row"><button class="num" data-b="1">1</button><button class="num" data-b="2">2</button></div>
   <button class="big" style="width:76px;height:76px;font-size:26px;background:#48484a" data-b="B">B</button>
 </div>
+<div id="appbar" style="display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:9;background:#fff;border-radius:16px;box-shadow:0 2px 14px rgba(0,0,0,.12);padding:12px 14px;align-items:center;gap:12px">
+<img src="icon.png" style="width:40px;height:40px;border-radius:10px"><div style="flex:1;font-size:14px;color:#3a3a3c">Got the Homebase Remote app?</div>
+<a id="openapp" class="pill" style="text-decoration:none;touch-action:auto">Open in app</a><span id="closebar" style="font-size:22px;color:#8e8e93;padding:0 4px;touch-action:auto">&times;</span></div>
 <div id="roomform" style="position:fixed;inset:0;background:#f2f2f7;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:30px;text-align:center;z-index:5">
 <img src="icon.png" style="width:90px;height:90px"><h2 style="margin:0">Join the TV</h2><p style="color:#636366;margin:0">Type the 4-letter code shown at the bottom of the TV screen.</p>
 <input id="code" maxlength="4" autocapitalize="characters" style="font-size:32px;letter-spacing:8px;text-align:center;width:200px;padding:10px;border-radius:14px;border:1px solid #d1d1d6;text-transform:uppercase;touch-action:auto;user-select:text;-webkit-user-select:text">
@@ -107,5 +110,11 @@ $('#go').onclick=async()=>{
   try{await navigator.wakeLock.request('screen')}catch(e){}
 };
 $('#join').onclick=()=>{const v=$('#code').value.toUpperCase().replace(/[^A-Z]/g,'');if(v.length===4){room=v;history.replaceState(null,'','?room='+v);connect()}};
-connect();
+function appBar(){
+  if(!/Android/i.test(navigator.userAgent)||/HomebaseRemote/.test(navigator.userAgent)||!room)return;
+  const fb=encodeURIComponent(location.href);
+  $('#openapp').href=`intent://join?room=${room}#Intent;scheme=homebase;package=com.homebase.remote;S.browser_fallback_url=${fb};end`;
+  $('#appbar').style.display='flex';$('#closebar').onclick=()=>$('#appbar').style.display='none';
+}
+connect();appBar();
 </script></body></html>

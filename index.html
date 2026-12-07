@@ -14,14 +14,14 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Segoe UI",system-ui,
 .tile .art{font-size:58px;line-height:1}
 .tile.empty{background:#f6f8fa;border-style:dashed;color:#b8c0cc;font-weight:400;font-size:16px}
 .tile.hot{transform:scale(1.05);border-color:#38a0ff;box-shadow:0 0 0 4px #bfe0ff}
-#foot{height:120px;display:flex;align-items:center;justify-content:space-between;padding:0 60px;background:#fff;border-top:3px solid #d7dde6;border-radius:50% 50% 0 0/40px 40px 0 0}
+#foot{height:170px;display:flex;align-items:center;justify-content:space-between;padding:0 60px;background:#fff;border-top:3px solid #d7dde6;border-radius:50% 50% 0 0/40px 40px 0 0}
 #clock{font-size:54px;font-weight:300;color:#7a8494}
 #date{font-size:18px;color:#9aa3b0;text-align:center}
 #players{display:flex;gap:12px}
 .pchip{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:20px;opacity:.25}
 .pchip.on{opacity:1}
 #join{display:flex;align-items:center;gap:14px;font-size:14px;color:#6b7482;max-width:360px}
-#join img{width:96px;height:96px;background:#fff;border-radius:8px}
+
 #stage{position:absolute;inset:0;display:none;background:#0f1724}
 #stage canvas{width:100%;height:100%;display:block}
 #lib{position:absolute;inset:0;display:none;background:#eef1f5;padding:40px 60px;overflow:hidden}
@@ -36,7 +36,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Segoe UI",system-ui,
   <div id="foot">
     <div id="players"></div>
     <div><div id="clock">--:--</div><div id="date"></div></div>
-    <div id="join"><div id="qrbox" style="width:110px;height:110px;background:#fff;border-radius:8px;flex:none"></div><div>Scan with your phone to join, or open this site on the phone and type the code.<div id="padurl" style="margin-top:8px"></div></div></div>
+    <div id="join"><div id="qrbox" style="width:150px;height:150px;background:#fff;border-radius:8px;flex:none"></div><div>Scan with your phone camera to join. It opens the Homebase Remote app if you have it, or the browser if not. Or type the code in the app.<div id="padurl" style="margin-top:8px"></div></div></div>
   </div>
 </div>
 <div id="lib"><h1>Game library</h1><div id="libnote" style="margin-bottom:18px;color:#6b7482"></div><div id="libgrid"></div></div>
