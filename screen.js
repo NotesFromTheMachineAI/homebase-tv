@@ -7719,7 +7719,7 @@
     p.cap = m.cap || {};
     p.ver = m.v;
     if (!host() || !host().connected && now() - (host().dropAt || 0) > 4e3) setHost(p.id, "first");
-    send(p, { t: "wel", seat: p.seat, room: net.room, color: p.color, name: p.name, host: P.hostId === p.id, v: "3.1.0" });
+    send(p, { t: "wel", seat: p.seat, room: net.room, color: p.color, name: p.name, host: P.hostId === p.id, v: "3.2.0" });
     save();
     log("join", { seat: p.seat, isNew, n: phones().length, cap: p.cap, v: p.ver });
     emit2("join", p, { isNew, back });
@@ -7730,7 +7730,7 @@
     p.face = clamp(m.f | 0, 0, 7);
     p.color = freeColor(clamp(m.c | 0, 0, 7), p);
     if (!quiet) {
-      send(p, { t: "wel", seat: p.seat, room: net.room, color: p.color, name: p.name, host: P.hostId === p.id, v: "3.1.0" });
+      send(p, { t: "wel", seat: p.seat, room: net.room, color: p.color, name: p.name, host: P.hostId === p.id, v: "3.2.0" });
       save();
       emit2("change", "profile");
     }
@@ -9833,11 +9833,12 @@
   };
   if (typeof document !== "undefined" && can3d()) {
     const s3 = document.createElement("script");
-    s3.src = "kart3d.js?b=mxggo28b";
+    s3.src = "kart3d.js?b=mxgievij";
     s3.async = true;
     document.head.appendChild(s3);
   }
   var HBX = { W, H, text, textFit, outlineText, fillRR, circle, ring, beanBadge, makeBots, pcolor, makeEngine, itemIcon, ITEMS };
+  if (typeof window !== "undefined") window.HB_KX = HBX;
   var Race = class {
     constructor(api) {
       this.api = api;
@@ -13721,7 +13722,7 @@
   function drawFooter(g2, S3) {
     if (audioLocked()) text(g2, "Sound is off until someone presses a key on the TV remote or keyboard", 90, 1040, 24, rgba(CREAM, 0.5), "left", 500);
     else if (IS_PC) text(g2, "Keyboard: arrows move, Enter is OK, Esc is back. F11 leaves full screen, Alt+F4 closes Homebase.", 90, 1040, 22, rgba(CREAM, 0.45), "left", 500);
-    text(g2, "v3.1.0" + (S3.updateReady ? "  update ready" : ""), W - 90, 1040, 22, rgba(CREAM, 0.4), "right", 500);
+    text(g2, "v3.2.0" + (S3.updateReady ? "  update ready" : ""), W - 90, 1040, 22, rgba(CREAM, 0.4), "right", 500);
   }
   function ctrlIcon(g2, kind, x, y, s) {
     const ph = (rot) => {
@@ -13937,6 +13938,7 @@
   };
   var PLACE_PTS = [10, 7, 5, 4, 3, 2, 1, 1];
   var inGame = () => S2.view === "play" || S2.view === "count";
+  var holding = () => !!(S2.view === "count" && S2.game && S2.game.hold && S2.game.hold());
   var live = () => inGame() && !S2.paused && !S2.waitFor;
   function toast(s, c) {
     S2.toasts.push({ s: String(s), t: 0, life: 3, c });
@@ -14118,7 +14120,7 @@
       return;
     }
     if (live()) {
-      if (S2.view === "play" && S2.playing.indexOf(p) >= 0 && S2.game.input) {
+      if ((S2.view === "play" || holding()) && S2.playing.indexOf(p) >= 0 && S2.game.input) {
         try {
           S2.game.input(p, m);
         } catch (e) {
@@ -14540,7 +14542,7 @@
       S2.autoT -= dt;
       if (S2.autoT <= 0) afterResults();
     }
-    if (S2.view === "count" && !S2.paused && !S2.waitFor) {
+    if (S2.view === "count" && !S2.paused && !S2.waitFor && !holding()) {
       S2.count -= dt;
       const n = Math.ceil(S2.count);
       if (n !== S2.lastCount && n <= 3) {
@@ -14580,7 +14582,7 @@
         g.save();
         S2.game.draw(g);
         g.restore();
-        if (S2.view === "count") drawCountdown(g, S2);
+        if (S2.view === "count" && !holding()) drawCountdown(g, S2);
         if (S2.waitFor) drawWaiting(g, S2);
         else if (S2.paused) drawPause(g, S2);
       }
@@ -14602,7 +14604,7 @@
       x.onload = () => {
         try {
           const j = JSON.parse(x.responseText);
-          if (j.b && j.b !== "mxggo28b") {
+          if (j.b && j.b !== "mxgievij") {
             S2.updateReady = true;
             S2.newBuild = j.b;
           }
@@ -14621,7 +14623,7 @@
     startNet();
     playMusic("menu");
     const b = backing();
-    log("load", { w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio || 1, bw: b.bw, bh: b.bh, rtc: !!window.RTCPeerConnection, ac: !!(window.AudioContext || window.webkitAudioContext), build: "mxggo28b" });
+    log("load", { w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio || 1, bw: b.bw, bh: b.bh, rtc: !!window.RTCPeerConnection, ac: !!(window.AudioContext || window.webkitAudioContext), build: "mxgievij" });
     if (document.fonts && document.fonts.load) {
       try {
         document.fonts.load("700 30px Fredoka");
