@@ -833,15 +833,15 @@
               while (true) {
                 for (var c = 0; c < 2; c += 1) {
                   if (_modules[row][col - c] == null) {
-                    var dark = false;
+                    var dark2 = false;
                     if (byteIndex < data.length) {
-                      dark = (data[byteIndex] >>> bitIndex & 1) == 1;
+                      dark2 = (data[byteIndex] >>> bitIndex & 1) == 1;
                     }
                     var mask = maskFunc(row, col - c);
                     if (mask) {
-                      dark = !dark;
+                      dark2 = !dark2;
                     }
-                    _modules[row][col - c] = dark;
+                    _modules[row][col - c] = dark2;
                     bitIndex -= 1;
                     if (bitIndex == -1) {
                       byteIndex += 1;
@@ -1467,7 +1467,7 @@
             for (var row = 0; row < moduleCount; row += 1) {
               for (var col = 0; col < moduleCount; col += 1) {
                 var sameCount = 0;
-                var dark = qrcode4.isDark(row, col);
+                var dark2 = qrcode4.isDark(row, col);
                 for (var r = -1; r <= 1; r += 1) {
                   if (row + r < 0 || moduleCount <= row + r) {
                     continue;
@@ -1479,7 +1479,7 @@
                     if (r == 0 && c == 0) {
                       continue;
                     }
-                    if (dark == qrcode4.isDark(row + r, col + c)) {
+                    if (dark2 == qrcode4.isDark(row + r, col + c)) {
                       sameCount += 1;
                     }
                   }
@@ -4000,17 +4000,17 @@
         };
         const origAddTrack = window2.RTCPeerConnection.prototype.addTrack;
         window2.RTCPeerConnection.prototype.addTrack = function addTrack(track, stream) {
-          let sender = origAddTrack.apply(this, arguments);
-          if (!sender) {
-            sender = shimSenderWithDtmf(this, track);
-            this._senders.push(sender);
+          let sender2 = origAddTrack.apply(this, arguments);
+          if (!sender2) {
+            sender2 = shimSenderWithDtmf(this, track);
+            this._senders.push(sender2);
           }
-          return sender;
+          return sender2;
         };
         const origRemoveTrack = window2.RTCPeerConnection.prototype.removeTrack;
-        window2.RTCPeerConnection.prototype.removeTrack = function removeTrack(sender) {
+        window2.RTCPeerConnection.prototype.removeTrack = function removeTrack(sender2) {
           origRemoveTrack.apply(this, arguments);
-          const idx = this._senders.indexOf(sender);
+          const idx = this._senders.indexOf(sender2);
           if (idx !== -1) {
             this._senders.splice(idx, 1);
           }
@@ -4029,9 +4029,9 @@
         this._senders = this._senders || [];
         origRemoveStream.apply(this, [stream]);
         stream.getTracks().forEach((track) => {
-          const sender = this._senders.find((s) => s.track === track);
-          if (sender) {
-            this._senders.splice(this._senders.indexOf(sender), 1);
+          const sender2 = this._senders.find((s) => s.track === track);
+          if (sender2) {
+            this._senders.splice(this._senders.indexOf(sender2), 1);
           }
         });
       };
@@ -4039,7 +4039,7 @@
       const origGetSenders = window2.RTCPeerConnection.prototype.getSenders;
       window2.RTCPeerConnection.prototype.getSenders = function getSenders() {
         const senders = origGetSenders.apply(this, []);
-        senders.forEach((sender) => sender._pc = this);
+        senders.forEach((sender2) => sender2._pc = this);
         return senders;
       };
       Object.defineProperty(window2.RTCRtpSender.prototype, "dtmf", {
@@ -4068,26 +4068,26 @@
       if (origGetSenders) {
         window2.RTCPeerConnection.prototype.getSenders = function getSenders() {
           const senders = origGetSenders.apply(this, []);
-          senders.forEach((sender) => sender._pc = this);
+          senders.forEach((sender2) => sender2._pc = this);
           return senders;
         };
       }
       const origAddTrack = window2.RTCPeerConnection.prototype.addTrack;
       if (origAddTrack) {
         window2.RTCPeerConnection.prototype.addTrack = function addTrack() {
-          const sender = origAddTrack.apply(this, arguments);
-          sender._pc = this;
-          return sender;
+          const sender2 = origAddTrack.apply(this, arguments);
+          sender2._pc = this;
+          return sender2;
         };
       }
       window2.RTCRtpSender.prototype.getStats = function getStats() {
-        const sender = this;
+        const sender2 = this;
         return this._pc.getStats().then((result) => (
           /* Note: this will include stats of all senders that
            *   send a track with the same id as sender.track as
            *   it is not possible to identify the RTCRtpSender.
            */
-          filterStats(result, sender.track, true)
+          filterStats(result, sender2.track, true)
         ));
       };
     }
@@ -4116,15 +4116,15 @@
     window2.RTCPeerConnection.prototype.getStats = function getStats() {
       if (arguments.length > 0 && arguments[0] instanceof window2.MediaStreamTrack) {
         const track = arguments[0];
-        let sender;
+        let sender2;
         let receiver;
         let err;
         this.getSenders().forEach((s) => {
           if (s.track === track) {
-            if (sender) {
+            if (sender2) {
               err = true;
             } else {
-              sender = s;
+              sender2 = s;
             }
           }
         });
@@ -4138,13 +4138,13 @@
           }
           return r.track === track;
         });
-        if (err || sender && receiver) {
+        if (err || sender2 && receiver) {
           return Promise.reject(new DOMException(
             "There are more than one sender or receiver for the track.",
             "InvalidAccessError"
           ));
-        } else if (sender) {
-          return sender.getStats();
+        } else if (sender2) {
+          return sender2.getStats();
         } else if (receiver) {
           return receiver.getStats();
         }
@@ -4167,13 +4167,13 @@
         return origAddTrack.apply(this, arguments);
       }
       this._shimmedLocalStreams = this._shimmedLocalStreams || {};
-      const sender = origAddTrack.apply(this, arguments);
+      const sender2 = origAddTrack.apply(this, arguments);
       if (!this._shimmedLocalStreams[stream.id]) {
-        this._shimmedLocalStreams[stream.id] = [stream, sender];
-      } else if (this._shimmedLocalStreams[stream.id].indexOf(sender) === -1) {
-        this._shimmedLocalStreams[stream.id].push(sender);
+        this._shimmedLocalStreams[stream.id] = [stream, sender2];
+      } else if (this._shimmedLocalStreams[stream.id].indexOf(sender2) === -1) {
+        this._shimmedLocalStreams[stream.id].push(sender2);
       }
-      return sender;
+      return sender2;
     };
     const origAddStream = window2.RTCPeerConnection.prototype.addStream;
     window2.RTCPeerConnection.prototype.addStream = function addStream(stream) {
@@ -4199,11 +4199,11 @@
       return origRemoveStream.apply(this, arguments);
     };
     const origRemoveTrack = window2.RTCPeerConnection.prototype.removeTrack;
-    window2.RTCPeerConnection.prototype.removeTrack = function removeTrack(sender) {
+    window2.RTCPeerConnection.prototype.removeTrack = function removeTrack(sender2) {
       this._shimmedLocalStreams = this._shimmedLocalStreams || {};
-      if (sender) {
+      if (sender2) {
         Object.keys(this._shimmedLocalStreams).forEach((streamId) => {
-          const idx = this._shimmedLocalStreams[streamId].indexOf(sender);
+          const idx = this._shimmedLocalStreams[streamId].indexOf(sender2);
           if (idx !== -1) {
             this._shimmedLocalStreams[streamId].splice(idx, 1);
           }
@@ -4372,17 +4372,17 @@
         }
       }
     );
-    window2.RTCPeerConnection.prototype.removeTrack = function removeTrack(sender) {
+    window2.RTCPeerConnection.prototype.removeTrack = function removeTrack(sender2) {
       if (this.signalingState === "closed") {
         throw new DOMException(
           "The RTCPeerConnection's signalingState is 'closed'.",
           "InvalidStateError"
         );
       }
-      if (!sender._pc) {
+      if (!sender2._pc) {
         throw new DOMException("Argument 1 of RTCPeerConnection.removeTrack does not implement interface RTCRtpSender.", "TypeError");
       }
-      const isLocal = sender._pc === this;
+      const isLocal = sender2._pc === this;
       if (!isLocal) {
         throw new DOMException(
           "Sender was not created by this connection.",
@@ -4392,7 +4392,7 @@
       this._streams = this._streams || {};
       let stream;
       Object.keys(this._streams).forEach((streamid) => {
-        const hasTrack = this._streams[streamid].getTracks().find((track) => sender.track === track);
+        const hasTrack = this._streams[streamid].getTracks().find((track) => sender2.track === track);
         if (hasTrack) {
           stream = this._streams[streamid];
         }
@@ -4401,7 +4401,7 @@
         if (stream.getTracks().length === 1) {
           this.removeStream(this._reverseStreams[stream.id]);
         } else {
-          stream.removeTrack(sender.track);
+          stream.removeTrack(sender2.track);
         }
         this.dispatchEvent(new Event("negotiationneeded"));
       }
@@ -4615,16 +4615,16 @@
     if (origGetSenders) {
       window2.RTCPeerConnection.prototype.getSenders = function getSenders() {
         const senders = origGetSenders.apply(this, []);
-        senders.forEach((sender) => sender._pc = this);
+        senders.forEach((sender2) => sender2._pc = this);
         return senders;
       };
     }
     const origAddTrack = window2.RTCPeerConnection.prototype.addTrack;
     if (origAddTrack) {
       window2.RTCPeerConnection.prototype.addTrack = function addTrack() {
-        const sender = origAddTrack.apply(this, arguments);
-        sender._pc = this;
-        return sender;
+        const sender2 = origAddTrack.apply(this, arguments);
+        sender2._pc = this;
+        return sender2;
       };
     }
     window2.RTCRtpSender.prototype.getStats = function getStats() {
@@ -4660,9 +4660,9 @@
     }
     window2.RTCPeerConnection.prototype.removeStream = function removeStream(stream) {
       deprecated("removeStream", "removeTrack");
-      this.getSenders().forEach((sender) => {
-        if (sender.track && stream.getTracks().includes(sender.track)) {
-          this.removeTrack(sender);
+      this.getSenders().forEach((sender2) => {
+        if (sender2.track && stream.getTracks().includes(sender2.track)) {
+          this.removeTrack(sender2);
         }
       });
     };
@@ -4711,17 +4711,17 @@
         }
         const transceiver = origAddTransceiver.apply(this, arguments);
         if (shouldPerformCheck) {
-          const { sender } = transceiver;
-          const params = sender.getParameters();
+          const { sender: sender2 } = transceiver;
+          const params = sender2.getParameters();
           if (!("encodings" in params) || // Avoid being fooled by patched getParameters() below.
           params.encodings.length === 1 && Object.keys(params.encodings[0]).length === 0) {
             params.encodings = sendEncodings;
-            sender.sendEncodings = sendEncodings;
+            sender2.sendEncodings = sendEncodings;
             this.setParametersPromises.push(
-              sender.setParameters(params).then(() => {
-                delete sender.sendEncodings;
+              sender2.setParameters(params).then(() => {
+                delete sender2.sendEncodings;
               }).catch(() => {
-                delete sender.sendEncodings;
+                delete sender2.sendEncodings;
               })
             );
           }
@@ -4856,9 +4856,9 @@
         }
         this._localStreams.splice(index, 1);
         const tracks = stream.getTracks();
-        this.getSenders().forEach((sender) => {
-          if (tracks.includes(sender.track)) {
-            this.removeTrack(sender);
+        this.getSenders().forEach((sender2) => {
+          if (tracks.includes(sender2.track)) {
+            this.removeTrack(sender2);
           }
         });
       };
@@ -7177,6 +7177,382 @@
   __privateAdd(_$416260bce337df90$export$ecd1fc136c422448, __3, _$416260bce337df90$export$ecd1fc136c422448.DEFAULT_KEY = "peerjs");
   var $416260bce337df90$export$ecd1fc136c422448 = _$416260bce337df90$export$ecd1fc136c422448;
 
+  // src/shared/link.js
+  var RT = "wss://hgbxafqhohafgjmpncsy.supabase.co/realtime/v1/websocket?apikey=sb_publishable_0S2ZnMqGTIbuk3pKKnDCtg_ADTeDwVP&vsn=1.0.0";
+  var ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun.cloudflare.com:3478" }] };
+  var W2 = typeof window !== "undefined" ? window : {};
+  var RTC = W2.RTCPeerConnection || W2.webkitRTCPeerConnection;
+  var noop = () => {
+  };
+  var sdpOf = (d) => W2.RTCSessionDescription ? new W2.RTCSessionDescription(d) : d;
+  var iceOf = (c) => W2.RTCIceCandidate ? new W2.RTCIceCandidate(c) : c;
+  var cand = (c) => ({ candidate: c.candidate, sdpMid: c.sdpMid, sdpMLineIndex: c.sdpMLineIndex });
+  function Channel(room, me, on2) {
+    const topic = "realtime:hb2-" + room;
+    let ws = null, ref = 1, joined = false, hb = null, dead = false, backoff = 600;
+    const raw = (o) => {
+      try {
+        ws.send(JSON.stringify(o));
+        return true;
+      } catch (e) {
+        return false;
+      }
+    };
+    function open() {
+      if (dead || W2.HB_NORT) return;
+      try {
+        ws = new WebSocket(RT);
+      } catch (e) {
+        again();
+        return;
+      }
+      const sock = ws;
+      sock.onopen = () => {
+        raw({ topic, event: "phx_join", payload: { config: { broadcast: { ack: false, self: false }, presence: { key: "" }, postgres_changes: [], private: false } }, ref: String(ref++), join_ref: "1" });
+        clearInterval(hb);
+        hb = setInterval(() => raw({ topic: "phoenix", event: "heartbeat", payload: {}, ref: String(ref++) }), 25e3);
+      };
+      sock.onmessage = (ev) => {
+        let m;
+        try {
+          m = JSON.parse(ev.data);
+        } catch (e) {
+          return;
+        }
+        if (m.topic !== topic) return;
+        if (m.event === "phx_reply" && !joined) {
+          if (m.payload && m.payload.status === "ok") {
+            joined = true;
+            backoff = 600;
+            on2.up(true);
+          } else {
+            log("rt_refused", { r: JSON.stringify(m.payload || "").slice(0, 120) }, "rtr");
+            try {
+              sock.close();
+            } catch (e) {
+            }
+          }
+        } else if (m.event === "broadcast" && m.payload && m.payload.event === "m") {
+          const d = m.payload.payload;
+          if (d && d.to === me) on2.msg(d);
+        } else if (m.event === "phx_error" || m.event === "phx_close") {
+          try {
+            sock.close();
+          } catch (e) {
+          }
+        }
+      };
+      sock.onerror = noop;
+      sock.onclose = () => {
+        if (ws !== sock) return;
+        clearInterval(hb);
+        if (joined) {
+          joined = false;
+          on2.up(false);
+        }
+        again();
+      };
+    }
+    function again() {
+      if (dead) return;
+      setTimeout(open, backoff);
+      backoff = Math.min(backoff * 1.7, 6e3);
+    }
+    this.send = (to, d) => {
+      if (!joined) return false;
+      d.to = to;
+      d.from = me;
+      return raw({ topic, event: "broadcast", payload: { type: "broadcast", event: "m", payload: d }, ref: String(ref++), join_ref: "1" });
+    };
+    this.close = () => {
+      dead = true;
+      clearInterval(hb);
+      try {
+        ws.close();
+      } catch (e) {
+      }
+    };
+    this.joined = () => joined;
+    open();
+  }
+  function makeLink(peer) {
+    const h = {}, L = {
+      peer,
+      open: false,
+      fast: false,
+      dead: false,
+      dc: null,
+      pc: null,
+      rd: false,
+      q: null,
+      on(ev, fn) {
+        (h[ev] || (h[ev] = [])).push(fn);
+        return L;
+      },
+      emit(ev, a) {
+        (h[ev] || []).slice().forEach((fn) => fn(a));
+      }
+    };
+    return L;
+  }
+  function sender(L, relay) {
+    let last2 = 0, pend = null, timer = null;
+    L.send = (m) => {
+      const dc = L.dc;
+      if (dc && dc.readyState === "open") {
+        try {
+          dc.send(JSON.stringify(m));
+          return;
+        } catch (e) {
+        }
+      }
+      const t = m && m.t;
+      if (!(L.via && L.via.direct) && (t === "a" || t === "p" || t === "k")) {
+        const now2 = Date.now();
+        if (now2 - last2 < 70) {
+          pend = m;
+          if (!timer) timer = setTimeout(() => {
+            timer = null;
+            if (pend && !L.dead) {
+              const x = pend;
+              pend = null;
+              last2 = Date.now();
+              relay(x);
+            }
+          }, 70);
+          return;
+        }
+        last2 = now2;
+        pend = null;
+      }
+      relay(m);
+    };
+  }
+  function wire(L, dc) {
+    dc.onopen = () => {
+      if (L.dead) return;
+      L.dc = dc;
+      L.fast = true;
+      log("link_fast", null, "lf");
+    };
+    dc.onmessage = (e) => {
+      let m;
+      try {
+        m = JSON.parse(e.data);
+      } catch (x) {
+        return;
+      }
+      if (L.open) L.emit("data", m);
+    };
+    dc.onclose = () => {
+      if (L.dc === dc) {
+        L.dc = null;
+        L.fast = false;
+      }
+    };
+  }
+  function closeRtc(L) {
+    try {
+      if (L.dc) L.dc.close();
+    } catch (e) {
+    }
+    try {
+      if (L.pc) L.pc.close();
+    } catch (e) {
+    }
+    L.dc = null;
+    L.pc = null;
+    L.fast = false;
+    L.rd = false;
+    L.q = null;
+  }
+  function addIce(L, c) {
+    if (!L.pc) return;
+    if (L.rd) L.pc.addIceCandidate(iceOf(c)).catch(noop);
+    else (L.q || (L.q = [])).push(c);
+  }
+  function remoteSet(L) {
+    L.rd = true;
+    (L.q || []).forEach((c) => L.pc.addIceCandidate(iceOf(c)).catch(noop));
+    L.q = null;
+  }
+  function peerHost(room, onUp, handle) {
+    let peer = null, dead = false;
+    const conns = {};
+    const via = { direct: true, send(to, d) {
+      const c = conns[to];
+      if (!c || !c.open) return false;
+      d.to = to;
+      d.from = "tv";
+      try {
+        c.send(d);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    } };
+    function open() {
+      if (dead || W2.HB_NOPJ) return;
+      let p;
+      try {
+        p = peer = new $416260bce337df90$export$ecd1fc136c422448("hb2-" + room, { debug: 0 });
+      } catch (e) {
+        return;
+      }
+      p.on("open", () => onUp(true));
+      p.on("connection", (c) => {
+        let id = null;
+        c.on("data", (d) => {
+          if (typeof d === "string") {
+            try {
+              d = JSON.parse(d);
+            } catch (e) {
+              return;
+            }
+          }
+          if (!d || !d.from || d.to !== "tv") return;
+          id = String(d.from);
+          conns[id] = c;
+          handle(d, via);
+        });
+        c.on("close", () => {
+          if (id && conns[id] === c) {
+            delete conns[id];
+            handle({ from: id, t: "gone" }, via);
+          }
+        });
+        c.on("error", noop);
+      });
+      p.on("disconnected", () => onUp(false));
+      p.on("error", (e) => {
+        if (e.type === "unavailable-id") {
+          try {
+            p.destroy();
+          } catch (_) {
+          }
+        }
+      });
+    }
+    open();
+    const t = setInterval(() => {
+      if (dead || !peer) return;
+      if (peer.destroyed) open();
+      else if (peer.disconnected) {
+        try {
+          peer.reconnect();
+        } catch (e) {
+        }
+      }
+    }, 7e3);
+    return { via, close() {
+      dead = true;
+      clearInterval(t);
+      try {
+        peer.destroy();
+      } catch (e) {
+      }
+    } };
+  }
+  function hostRoom(room, on2) {
+    const links = {}, live2 = { rt: false, pj: false };
+    const report = () => on2.up(live2.rt || live2.pj);
+    const kill = (L) => {
+      L.dead = true;
+      L.open = false;
+      closeRtc(L);
+      if (links[L.peer] === L) delete links[L.peer];
+    };
+    function handle(d, via) {
+      const id = String(d.from || "");
+      if (!id || id === "tv") return;
+      let L = links[id];
+      if (d.t === "k") {
+        if (L && L.nonce === d.n) {
+          L.via = via;
+          via.send(id, { t: "ok" });
+          return;
+        }
+        if (L) {
+          kill(L);
+          L.emit("close");
+        }
+        L = links[id] = makeLink(id);
+        L.nonce = d.n;
+        L.open = true;
+        L.via = via;
+        sender(L, (m) => L.via.send(id, { t: "m", d: m }));
+        L.close = () => {
+          if (L.dead) return;
+          L.via.send(id, { t: "bye", n: L.nonce });
+          kill(L);
+          L.emit("close");
+        };
+        via.send(id, { t: "ok" });
+        on2.link(L);
+        if (via.direct) {
+          L.fast = true;
+          log("link_pj", null, "lpj");
+        } else offer(L);
+        return;
+      }
+      if (!L) {
+        if (d.t === "m") via.send(id, { t: "bye" });
+        return;
+      }
+      if (d.t === "gone") {
+        if (L.via === via) {
+          kill(L);
+          L.emit("close");
+        }
+        return;
+      }
+      if (d.t === "bye") {
+        if (!d.n || d.n === L.nonce) {
+          kill(L);
+          L.emit("close");
+        }
+        return;
+      }
+      L.via = via;
+      if (d.t === "m") L.emit("data", d.d);
+      else if (d.t === "ans" && L.pc) L.pc.setRemoteDescription(sdpOf(d.sdp)).then(() => remoteSet(L)).catch(noop);
+      else if (d.t === "ice") addIce(L, d.c);
+    }
+    const ch = new Channel(room, "tv", { up(ok) {
+      live2.rt = ok;
+      report();
+    }, msg(d) {
+      handle(d, ch);
+    } });
+    const pj = peerHost(room, (ok) => {
+      live2.pj = ok;
+      report();
+    }, handle);
+    function offer(L) {
+      if (!RTC) return;
+      let pc, dc;
+      try {
+        pc = new RTC(ICE);
+        dc = pc.createDataChannel("hb", { ordered: true });
+      } catch (e) {
+        return;
+      }
+      L.pc = pc;
+      wire(L, dc);
+      pc.onicecandidate = (e) => {
+        if (e.candidate && !L.dead) ch.send(L.peer, { t: "ice", c: cand(e.candidate) });
+      };
+      pc.createOffer().then((o) => pc.setLocalDescription(o).then(() => {
+        ch.send(L.peer, { t: "off", sdp: { type: o.type, sdp: o.sdp } });
+      })).catch(noop);
+    }
+    return { close() {
+      Object.keys(links).forEach((k) => kill(links[k]));
+      ch.close();
+      pj.close();
+    } };
+  }
+
   // src/screen/net.js
   var LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
   var code4 = () => {
@@ -7209,68 +7585,27 @@
     net.room = room;
     restorePlayers();
     openPeer();
-    setInterval(() => {
-      const p = net.peer;
-      if (!p) return;
-      if (p.destroyed) openPeer();
-      else if (p.disconnected) {
-        try {
-          p.reconnect();
-        } catch (e) {
-        }
-      }
-    }, 8e3);
   }
   function openPeer() {
-    let peer;
-    try {
-      peer = new $416260bce337df90$export$ecd1fc136c422448("hb2-" + net.room, { debug: 0 });
-    } catch (e) {
-      net.status = "unsupported";
-      net.lastErr = String(e && e.message);
-      log("host_fail", { msg: net.lastErr }, "hf");
-      return;
+    if (net.host) {
+      try {
+        net.host.close();
+      } catch (e) {
+      }
     }
-    net.peer = peer;
     net.status = "connecting";
-    peer.on("open", () => {
-      net.status = "ready";
-      net.tries = 0;
-      ls.set("hb_room", net.room);
-      window.HB_ROOM = net.room;
-      log("peer_open", null, "po");
-    });
-    peer.on("connection", (conn) => {
-      conn.on("open", () => attach(conn));
-      conn.on("error", () => {
-      });
-    });
-    peer.on("disconnected", () => {
-      if (net.status === "ready") net.status = "reconnecting";
-      setTimeout(() => {
-        if (!peer.destroyed && peer.disconnected) {
-          try {
-            peer.reconnect();
-          } catch (e) {
-          }
-        }
-      }, 1500);
-    });
-    peer.on("error", (e) => {
-      net.lastErr = e.type;
-      log("peer_error", { type: e.type }, "pe" + e.type);
-      if (e.type === "unavailable-id") {
-        try {
-          peer.destroy();
-        } catch (_) {
-        }
-        if (++net.tries > 10) {
-          net.room = code4();
-          net.tries = 0;
-        }
-        setTimeout(openPeer, 3e3);
-      } else if (e.type === "browser-incompatible") net.status = "unsupported";
-      else if (["network", "server-error", "socket-error", "socket-closed"].indexOf(e.type) >= 0) net.status = "reconnecting";
+    net.host = hostRoom(net.room, {
+      up(ok) {
+        if (ok) {
+          net.status = "ready";
+          ls.set("hb_room", net.room);
+          window.HB_ROOM = net.room;
+          log("peer_open", null, "po");
+        } else if (net.status === "ready") net.status = "reconnecting";
+      },
+      link(L) {
+        attach(L);
+      }
     });
   }
   var byId = (id) => P.list.filter((p) => p.id === id)[0] || null;
@@ -7384,7 +7719,7 @@
     p.cap = m.cap || {};
     p.ver = m.v;
     if (!host() || !host().connected && now() - (host().dropAt || 0) > 4e3) setHost(p.id, "first");
-    send(p, { t: "wel", seat: p.seat, room: net.room, color: p.color, name: p.name, host: P.hostId === p.id, v: "2.1.0" });
+    send(p, { t: "wel", seat: p.seat, room: net.room, color: p.color, name: p.name, host: P.hostId === p.id, v: "2.2.0" });
     save();
     log("join", { seat: p.seat, isNew, n: phones().length, cap: p.cap, v: p.ver });
     emit2("join", p, { isNew, back });
@@ -7395,7 +7730,7 @@
     p.face = clamp(m.f | 0, 0, 7);
     p.color = freeColor(clamp(m.c | 0, 0, 7), p);
     if (!quiet) {
-      send(p, { t: "wel", seat: p.seat, room: net.room, color: p.color, name: p.name, host: P.hostId === p.id, v: "2.1.0" });
+      send(p, { t: "wel", seat: p.seat, room: net.room, color: p.color, name: p.name, host: P.hostId === p.id, v: "2.2.0" });
       save();
       emit2("change", "profile");
     }
@@ -7495,7 +7830,7 @@
   function drawBean(g2, x, y, s, color, face, o) {
     o = o || {};
     const sq = o.squash || 0, w = s * 0.76 * (1 + sq * 0.5), h = s * (1 - sq * 0.5), r = w / 2;
-    const top = -h, bot = -s * 0.05, dark = shade(color, -0.45);
+    const top = -h, bot = -s * 0.05, dark2 = shade(color, -0.45);
     g2.save();
     g2.translate(x, y);
     if (o.alpha != null) g2.globalAlpha = o.alpha;
@@ -7508,7 +7843,7 @@
     if (o.rot) g2.rotate(o.rot);
     if (o.flip) g2.scale(-1, 1);
     const fo = o.step != null ? Math.sin(o.step) * s * 0.07 : 0;
-    g2.fillStyle = dark;
+    g2.fillStyle = dark2;
     g2.beginPath();
     g2.ellipse(-r * 0.5, -s * 0.03 - Math.max(0, fo), s * 0.12, s * 0.065, 0, 0, TAU);
     g2.fill();
@@ -8931,6 +9266,7 @@
     {
       id: "shores",
       name: "Sunny Shores",
+      hill: 1.4,
       sky: ["#1f8df0", "#a9e2ff"],
       fog: "#cdeeff",
       g: ["#f6dd9a", "#efd184"],
@@ -8943,6 +9279,7 @@
     {
       id: "peaks",
       name: "Pine Peaks",
+      hill: 0.55,
       sky: ["#3b2a6b", "#ffb37a"],
       fog: "#f3c49c",
       g: ["#4f9e55", "#479250"],
@@ -8955,6 +9292,7 @@
     {
       id: "neon",
       name: "Neon Night",
+      hill: 1.8,
       sky: ["#070718", "#2c1b63"],
       fog: "#241a55",
       g: ["#17173d", "#131336"],
@@ -9163,6 +9501,52 @@
       c.fillText("TURBO CIRCUIT", w / 2, 98);
     }) };
   }
+  function barrier(th, alt) {
+    return { w: 560, img: sprite("tc-bar" + th.id + alt, 160, 84, (c, w, h) => {
+      const a = th.rm[alt ? 1 : 0], b = th.rm[alt ? 0 : 1];
+      fillRR(c, 4, h - 14, w - 8, 12, 6, "rgba(0,0,0,0.25)");
+      fillRR(c, 6, 10, w - 12, h - 18, 16, a);
+      fillRR(c, 6, 10, w - 12, 22, 12, "rgba(255,255,255,0.35)");
+      fillRR(c, 6, h - 34, w - 12, 26, 12, "rgba(0,0,0,0.16)");
+      fillRR(c, w / 2 - 22, 30, 44, 22, 8, b);
+    }) };
+  }
+  function stand(th, n) {
+    return { w: 3e3, img: sprite("tc-stand" + th.id + n % 2, 600, 330, (c, w, h) => {
+      const rnd = mulberry(900 + n), cols = ["#ff5d73", "#ffd23f", "#45c4ff", "#7be495", "#c08bff", "#ff9f1c", "#fdf8ee"], p = th.rm[1];
+      fillRR(c, 10, 60, w - 20, h - 60, 18, "#2a2850");
+      for (let r = 0; r < 5; r++) {
+        fillRR(c, 24, 96 + r * 44, w - 48, 36, 8, r % 2 ? "#3b3970" : "#34325f");
+        for (let i = 0; i < 26; i++) {
+          const x = 40 + i * 20.4 + rnd() * 6, y = 106 + r * 44 + rnd() * 5;
+          fillRR(c, x - 8, y + 5, 16, 17, 6, cols[Math.floor(rnd() * cols.length)]);
+          circle(c, x, y, 8, cols[Math.floor(rnd() * cols.length)]);
+        }
+      }
+      for (let i = 0; i < 12; i++) {
+        c.fillStyle = i % 2 ? CREAM : p;
+        c.fillRect(i * 50, 20, 50, 46);
+      }
+      fillRR(c, 0, 14, w, 12, 6, "#17153B");
+      fillRR(c, 0, 60, w, 12, 6, "#17153B");
+    }) };
+  }
+  var ADS = [["BEAN FUEL", "#ff5d73"], ["HOMEBASE GP", "#3b6fd9"], ["TURBO FIZZ", "#19b38a"], ["GO BEANS GO", "#8a5cf6"]];
+  function billboard(th, n) {
+    const ad = ADS[n % ADS.length];
+    return { w: 1700, img: sprite("tc-ad" + n % ADS.length, 340, 240, (c, w, h) => {
+      line(c, 70, h, 70, 130, "#55516f", 14);
+      line(c, w - 70, h, w - 70, 130, "#55516f", 14);
+      fillRR(c, 6, 6, w - 12, 150, 20, "#17153B");
+      fillRR(c, 16, 16, w - 32, 130, 14, ad[1]);
+      fillRR(c, 16, 16, w - 32, 40, 14, "rgba(255,255,255,0.18)");
+      font(c, 44, 700);
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillStyle = "#ffffff";
+      c.fillText(ad[0], w / 2, 84, w - 60);
+    }) };
+  }
   var skyImg = (th) => sprite("tc-sky" + th.id, 8, 256, (c, w, h) => {
     c.fillStyle = vgrad(c, 0, h, th.id === "peaks" ? [0, th.sky[0], 0.55, "#c8587a", 1, th.sky[1]] : [0, th.sky[0], 1, th.sky[1]]);
     c.fillRect(0, 0, w, h);
@@ -9239,38 +9623,45 @@
       }
     }
   });
-  var KART_W = 280;
-  var KART_H = 240;
+  var KART_W = 320;
+  var KART_H = 320;
   function kartImg(color, frame2) {
-    return sprite("tc-k" + color + "_" + frame2, KART_W, KART_H, (c, w, h) => {
-      const col = COLORS[color], dk = shade(col, -0.32);
-      oval(c, w / 2, h * 0.915, w * 0.44, h * 0.065, "rgba(0,0,0,0.3)");
-      [0.17 + frame2 * 0.03, 0.83 + frame2 * 0.03].forEach((fx) => fillRR(c, w * fx - 19, h * 0.47, 38, 62, 13, "#2c2950"));
-      [0.115, 0.885].forEach((fx) => {
-        fillRR(c, w * fx - 27, h * 0.55, 54, 84, 19, "#1b1933");
-        for (let i = 0; i < 4; i++) fillRR(c, w * fx - 21, h * 0.585 + i * 18, 42, 6, 3, "#34315c");
+    return sprite("tc-k2" + color + "_" + frame2, KART_W, KART_H, (c, w, h) => {
+      const col = COLORS[color], dk = shade(col, -0.32), gy = h * 0.92, f = frame2;
+      oval(c, w / 2, gy + 2, w * 0.45, h * 0.06, "rgba(0,0,0,0.3)");
+      [-1, 1].forEach((sd) => fillRR(c, w / 2 + sd * 112 - 17 + f * 12, gy - 150, 34, 64, 12, "#2c2950"));
+      [-1, 1].forEach((sd) => {
+        const x = w / 2 + sd * 122;
+        fillRR(c, x - 34, gy - 118, 68, 116, 24, "#1b1933");
+        for (let i = 0; i < 5; i++) fillRR(c, x - 27, gy - 96 + i * 19, 54, 7, 3, "#35325e");
+        fillRR(c, x - 34, gy - 118, 68, 18, 9, "#2a2749");
       });
       c.save();
-      c.translate(w / 2 + frame2 * 7, h * 0.9);
-      c.rotate(frame2 * 0.065);
-      fillRR(c, -86, -116, 172, 92, 26, "#d8cdb4");
-      fillRR(c, -80, -124, 160, 88, 26, CREAM);
-      fillRR(c, -17, -124, 34, 88, 0, col);
-      fillRR(c, -94, -50, 188, 26, 12, "#3a3760");
-      circle(c, -46, -37, 10, "#15132b");
-      circle(c, 46, -37, 10, "#15132b");
-      circle(c, -46, -37, 5, "#5b5790");
-      circle(c, 46, -37, 5, "#5b5790");
-      fillRR(c, -50, -168, 100, 60, 18, "#2c2950");
-      fillRR(c, -42, -214, 84, 96, 36, col);
-      fillRR(c, -42, -150, 84, 32, 14, dk);
-      oval(c, -19, -190, 9, 14, "rgba(255,255,255,0.4)", -0.5);
-      fillRR(c, -70, -140, 12, 24, 4, "#3a3760");
-      fillRR(c, 58, -140, 12, 24, 4, "#3a3760");
-      fillRR(c, -92, -150, 184, 18, 8, dk);
-      fillRR(c, -92, -150, 184, 8, 4, col);
-      fillRR(c, -98, -156, 14, 30, 5, dk);
-      fillRR(c, 84, -156, 14, 30, 5, dk);
+      c.translate(w / 2 + f * 8, gy);
+      c.rotate(f * 0.06);
+      fillRR(c, -104, -70, 208, 38, 16, "#3a3760");
+      fillRR(c, -92, -150, 184, 104, 30, "#d9cfb8");
+      fillRR(c, -88, -156, 176, 100, 30, CREAM);
+      fillRR(c, -20, -156, 40, 100, 0, col);
+      fillRR(c, -88, -84, 176, 28, 12, "rgba(60,40,90,0.14)");
+      [-1, 1].forEach((sd) => {
+        circle(c, sd * 56, -52, 19, "#c9c6de");
+        circle(c, sd * 56, -52, 14, "#15132b");
+        circle(c, sd * 56, -52, 7, "#5b5790");
+      });
+      fillRR(c, -24, -124, 48, 36, 9, "#ffffff");
+      circle(c, 0, -106, 10, col);
+      fillRR(c, -62, -200, 124, 70, 22, "#2c2950");
+      line(c, -40, -196, -78, -168, dk, 18);
+      line(c, 40, -196, 78, -168, dk, 18);
+      circle(c, -80, -166, 12, CREAM);
+      circle(c, 80, -166, 12, CREAM);
+      fillRR(c, -46, -236, 92, 96, 38, col);
+      fillRR(c, -46, -168, 92, 28, 14, dk);
+      circle(c, 0, -246, 42, "#fdf8ee");
+      fillRR(c, -9, -288, 18, 62, 8, col);
+      fillRR(c, -38, -226, 76, 14, 7, dk);
+      oval(c, -19, -264, 8, 13, "rgba(255,255,255,0.7)", -0.5);
       c.restore();
     });
   }
@@ -9341,11 +9732,11 @@
   // src/screen/games/kart.js
   var SEG = 200;
   var ROAD = 2e3;
-  var CAM_H = 950;
+  var CAM_H = 800;
   var CAM_D = 0.9;
-  var PZ = 1500;
+  var PZ = 1300;
   var MAXV = 9e3;
-  var KW = 640;
+  var KW = 570;
   var LAPS = 3;
   var MAXN = 170;
   var FOG = 16;
@@ -9357,6 +9748,7 @@
   var ES = new Float32Array(MAXN + 2);
   var BUCK = [];
   for (let i = 0; i <= MAXN + 1; i++) BUCK.push([]);
+  var dark = (hex, k) => "#" + [1, 3, 5].map((i) => ("0" + Math.round(parseInt(hex.substr(i, 2), 16) * k).toString(16)).slice(-2)).join("");
   var eio = (a, b, t) => a + (b - a) * (0.5 - Math.cos(t * Math.PI) / 2);
   var quad = (g2, x1, w1, y1, x2, w2, y2, color) => {
     g2.fillStyle = color;
@@ -9375,7 +9767,7 @@
       y = ny;
     };
     th.rows.forEach((r) => {
-      const en = r[0], ho = r[1], le = r[2], c = r[3], tot = en + ho + le, y0 = y, y1 = y0 + r[4] * SEG;
+      const en = r[0], ho = r[1], le = r[2], c = r[3], tot = en + ho + le, y0 = y, y1 = y0 + r[4] * SEG * (th.hill || 1);
       let k = 0;
       for (let n = 0; n < en; n++) push(c * (n / en) * (n / en), eio(y0, y1, ++k / tot));
       for (let n = 0; n < ho; n++) push(c, eio(y0, y1, ++k / tot));
@@ -9386,7 +9778,7 @@
       const sg = segs[(i % N + N) % N];
       (sg.sp || (sg.sp = [])).push({ img: s.img, w: s.w, off });
     };
-    for (let i = 10; i < N; i += 3) if (rnd() < 0.6) {
+    for (let i = 10; i < N; i += 2) if (rnd() < 0.72) {
       const side = rnd() < 0.5 ? -1 : 1, s = scenery(th.scen[Math.floor(rnd() * th.scen.length)], Math.floor(rnd() * 3));
       add(i, s, side * (1.28 + s.w / ROAD / 2 + rnd() * rnd() * 2.8));
     }
@@ -9395,6 +9787,20 @@
       if (Math.abs(c) >= 3.4) add(i, chevron(sign(c), th), -sign(c) * 1.52);
     }
     add(3, arch(th), 0);
+    for (let i = 0; i < N; i += 2) {
+      const c = segs[i].c;
+      if (Math.abs(c) >= 2.4) add(i, barrier(th, i >> 1 & 1), -sign(c) * 1.27);
+    }
+    [8, 20, 32].forEach((i, q2) => {
+      add(i, stand(th, q2), -2.75);
+      add(i + 6, stand(th, q2 + 1), 2.75);
+    });
+    for (let i = 60, q2 = 0; i < N - 30; i += 64, q2++) add(i, billboard(th, q2), (q2 % 2 ? 1 : -1) * 2.05);
+    [0.07, 0.3, 0.5, 0.74, 0.93].forEach((f, q2) => {
+      let i = Math.floor(N * f);
+      for (let m = 0; m < 60 && Math.abs(segs[i % N].c) > 0.5; m++) i++;
+      for (let m = 0; m < 6; m++) segs[(i + m) % N].pad = [-0.45, 0.45, 0, 0.45, -0.45][q2];
+    });
     [0.14, 0.38, 0.62, 0.86].forEach((f) => {
       segs[Math.floor(N * f)].box = [-0.66, -0.22, 0.22, 0.66].map((off) => ({ off, t: 0 }));
     });
@@ -9419,12 +9825,40 @@
       this.R = tab(th.r);
       this.RM = tab(th.rm);
       this.LN = tab([th.ln])[0];
+      this.V = tab(th.g.map((c) => dark(c, 0.87)));
       const bots = makeBots(8 - this.humans.length, this.humans), order = [];
       let hi = 0, bi = 0;
       for (let s = 0; s < 8; s++) order.push((s % 2 === 1 || bi >= bots.length) && hi < this.humans.length ? this.humans[hi++] : bots[bi++]);
       this.karts = order.map((p, s) => ({ p, bot: !!p.bot, x: s % 2 ? 0.42 : -0.42, z: -(s + 1) * 330 - 300, v: 0, vis: 0, drift: 0, charge: 0, boostT: 0, spinT: 0, shieldT: 0, cloudT: 0, item: null, roul: 0, next: null, useT: rand(1, 4), fin: 0, place: s + 1, skill: 0.9 + (7 - s) * 0.014, lane: rand(-0.6, 0.6), laneT: 0, bg: 0, msg: "", msgT: 0 }));
       const n = this.humans.length, vw = n > 2 ? W / 2 : W, vh = n > 1 ? H / 2 : H;
       this.views = this.humans.map((p, i) => ({ x: n > 2 ? i % 2 * vw : 0, y: n > 2 ? Math.floor(i / 2) * vh : i * vh, w: vw, h: vh, k: this.kartOf(p), dist: n === 1 ? 150 : n === 2 ? 118 : 94 }));
+      const mp = [], cum = [];
+      let ca = 0, px2 = 0, py2 = 0;
+      this.segs.forEach((sg) => {
+        ca += sg.c;
+        cum.push(ca);
+      });
+      for (let i = 0; i < this.N; i += 3) {
+        const an = TAU * i / this.N + (cum[i] - ca * i / this.N) / SEG;
+        px2 += Math.cos(an);
+        py2 += Math.sin(an);
+        mp.push([px2, py2]);
+      }
+      let bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9;
+      mp.forEach((q2, i) => {
+        q2[0] -= px2 * (i + 1) / mp.length;
+        q2[1] -= py2 * (i + 1) / mp.length;
+        bx0 = Math.min(bx0, q2[0]);
+        bx1 = Math.max(bx1, q2[0]);
+        by0 = Math.min(by0, q2[1]);
+        by1 = Math.max(by1, q2[1]);
+      });
+      const msc = 1 / Math.max(bx1 - bx0, by1 - by0);
+      mp.forEach((q2) => {
+        q2[0] = (q2[0] - (bx0 + bx1) / 2) * msc;
+        q2[1] = (q2[1] - (by0 + by1) / 2) * msc;
+      });
+      this.mini = mp;
       this.goo = [];
       this.balls = [];
       this.t = 0;
@@ -9606,6 +10040,13 @@
       const L = this.L, N = this.N;
       for (let s = Math.floor(z0 / SEG) + 1, e = Math.floor(k.z / SEG); s <= e; s++) {
         const sg = this.segs[(s % N + N) % N];
+        if (sg.pad != null && Math.abs(sg.pad - k.x) < 0.3 && k.spinT <= 0) {
+          if (!k.bot && k.boostT < 0.3) {
+            api.sfx.boost();
+            api.rumble(k.p, 60);
+          }
+          k.boostT = Math.max(k.boostT, 0.85);
+        }
         if (sg.box) for (let q2 = 0; q2 < sg.box.length; q2++) {
           const bx = sg.box[q2];
           if (bx.t <= 0 && !k.item && k.roul <= 0 && Math.abs(bx.off - k.x) < 0.25) {
@@ -9753,7 +10194,8 @@
         if (n > 2) g2.fillRect(W / 2 - 4, 0, 8, H);
       }
       if (n === 3) this.board(g2, W / 2 + 4, H / 2 + 4, W / 2 - 4, H / 2 - 4);
-      const w = 640, x0 = W / 2 - w / 2, y = n === 1 ? 50 : H / 2, total2 = this.L * LAPS;
+      if (n === 1) return;
+      const w = 640, x0 = W / 2 - w / 2, y = H / 2, total2 = this.L * LAPS;
       fillRR(g2, x0 - 36, y - 25, w + 72, 50, 25, "rgba(12,10,34,0.85)");
       fillRR(g2, x0, y - 4, w, 8, 4, "rgba(255,255,255,0.22)");
       for (let i = 1; i < LAPS; i++) fillRR(g2, x0 + w * i / LAPS - 2, y - 10, 4, 20, 2, "rgba(255,255,255,0.4)");
@@ -9786,7 +10228,14 @@
       });
     }
     view(g2, v) {
-      const k = v.k, vw = v.w, vh = v.h, s = vh * 8 / 9, hy = Math.round(vh * 0.42), th = this.th, segs = this.segs, N = this.N, u = vh / 1080, t = this.t;
+      const k = v.k, vw = v.w, vh = v.h, hy = Math.round(vh * 0.42), th = this.th, segs = this.segs, N = this.N, u = vh / 1080, t = this.t, M = Math.ceil(vw * 0.07) + 30;
+      if (k.fov == null) {
+        k.fov = 0;
+        k.roll = 0;
+      }
+      k.fov += ((k.boostT > 0 ? 1 : 0) - k.fov) * 0.12;
+      k.roll += (clamp(k.vis * 0.04 + k.drift * 0.02, -0.06, 0.06) - k.roll) * 0.1;
+      const s = vh * 8 / 9 * (1 - 0.09 * k.fov);
       const zc = this.wrap(k.z - PZ), bi = Math.floor(zc / SEG) % N, bp = zc % SEG / SEG, camY = this.yAt(k.z) + CAM_H, camX = k.x * ROAD * 0.9;
       const n = Math.min(MAXN, Math.round(v.dist * (0.7 + 0.3 * getQuality()) * this.ds));
       g2.save();
@@ -9794,11 +10243,15 @@
       g2.rect(v.x, v.y, vw, vh);
       g2.clip();
       g2.translate(v.x, v.y);
-      g2.drawImage(skyImg(th), 0, 0, vw, hy + 2);
+      g2.save();
+      g2.translate(vw / 2 + (k.spinT > 0 ? Math.sin(t * 70) * 9 * u : 0), vh * 0.6);
+      g2.rotate(-k.roll);
+      g2.translate(-vw / 2, -vh * 0.6);
+      g2.drawImage(skyImg(th), -M, -M, vw + 2 * M, hy + 2 + M);
       const bh2 = vh * 0.25, bw2 = bh2 * 5.12, bg = bgImg(th);
-      for (let x = -((k.bg % 1 + 1) % 1) * bw2; x < vw; x += bw2) g2.drawImage(bg, x, hy - bh2 + 2, bw2 + 1, bh2);
+      for (let x = -((k.bg % 1 + 1) % 1) * bw2 - bw2; x < vw + M; x += bw2) g2.drawImage(bg, x, hy - bh2 + 2, bw2 + 1, bh2);
       g2.fillStyle = this.G[0][FOG - 1];
-      g2.fillRect(0, hy, vw, vh - hy);
+      g2.fillRect(-M, hy, vw + 2 * M, vh - hy + M);
       let X = 0, dx = -(segs[bi].c * bp);
       for (let j = 0; j <= n; j++) {
         const sg = segs[(bi + j) % N], zr = (j - bp) * SEG;
@@ -9822,14 +10275,16 @@
       this.karts.forEach((o) => put(o, 0));
       this.goo.forEach((o) => put(o, 1));
       this.balls.forEach((o) => put(o, 2));
+      const padT = Math.floor(t * 16);
       for (let j = n - 1; j >= 1; j--) {
         const sc2 = ES[j];
         if (!sc2) continue;
         const sg = segs[(bi + j) % N], f = Math.min(FOG - 1, Math.floor(j * j / (n * n) * FOG)), col = Math.floor(sg.i / 3) % 2, y1 = SY[j], y2 = SY[j + 1];
-        if (y2 < y1 && y2 < vh && y1 > 0) {
+        if (y2 < y1 && y2 < vh + M && y1 > -M) {
           const yt = Math.floor(y2), yb = y1 + 1.5, x1 = SX[j], w1 = SW[j], x2 = SX[j + 1], w2 = SW[j + 1];
           g2.fillStyle = this.G[col][f];
-          g2.fillRect(0, yt, vw, Math.ceil(yb) - yt);
+          g2.fillRect(-M, yt, vw + 2 * M, Math.ceil(yb) - yt);
+          quad(g2, x1, w1 * 1.3, yb, x2, w2 * 1.3, y2, this.V[col][f]);
           quad(g2, x1, w1 * 1.13, yb, x2, w2 * 1.13, y2, this.RM[col][f]);
           quad(g2, x1, w1, yb, x2, w2, y2 - 1, this.R[col][f]);
           if (sg.i < 2) {
@@ -9847,12 +10302,27 @@
             quad(g2, x1 - w1 / 3, w1 * 0.028, yb, x2 - w2 / 3, w2 * 0.028, y2, c);
             quad(g2, x1 + w1 / 3, w1 * 0.028, yb, x2 + w2 / 3, w2 * 0.028, y2, c);
           }
+          if (w1 > 60) {
+            const c = this.LN[f];
+            quad(g2, x1 - w1 * 0.93, w1 * 0.016, yb, x2 - w2 * 0.93, w2 * 0.016, y2, c);
+            quad(g2, x1 + w1 * 0.93, w1 * 0.016, yb, x2 + w2 * 0.93, w2 * 0.016, y2, c);
+          }
+          if (sg.pad != null && w1 > 12) {
+            const a = x1 + w1 * sg.pad, b = x2 + w2 * sg.pad, h1 = w1 * 0.2, h2 = w2 * 0.2, ph = ((sg.i - padT) % 3 + 3) % 3;
+            quad(g2, a, h1, yb, b, h2, y2, ph ? "#ff7b00" : "#ffb703");
+            g2.fillStyle = ph === 1 ? "#fff1a8" : "#ffd23f";
+            g2.beginPath();
+            g2.moveTo(a - h1 * 0.72, yb);
+            g2.lineTo(a + h1 * 0.72, yb);
+            g2.lineTo(b, y2);
+            g2.fill();
+          }
         }
         if (sg.sp && sc2 > 4e-3) {
           g2.globalAlpha = Math.min(1, (n - j) / (n * 0.22));
           for (let q2 = 0; q2 < sg.sp.length; q2++) {
             const sp = sg.sp[q2], dw = sp.w * sc2, dh = dw * sp.img.height / sp.img.width, x = SX[j] + SW[j] * sp.off - dw / 2;
-            if (x < vw && x + dw > 0) g2.drawImage(sp.img, x, SY[j] - dh, dw, dh);
+            if (x < vw + M && x + dw > -M) g2.drawImage(sp.img, x, SY[j] - dh, dw, dh);
           }
           g2.globalAlpha = 1;
         }
@@ -9873,20 +10343,21 @@
               oval(g2, sx, sy, dw * 0.4, dw * 0.1, "rgba(0,0,0,0.3)");
               g2.drawImage(ballImg(), sx - dw / 2, sy - dw - hop, dw, dw);
             } else if (o === k || e.rel > PZ - 260) this.kart(g2, o, sx, sy, sc22, o === k, vw, u);
-            else if (e.rel > 520) {
-              g2.globalAlpha = 0.3;
+            else if (e.rel > PZ - 620) {
+              g2.globalAlpha = clamp((e.rel - (PZ - 620)) / 360, 0, 1);
               this.kart(g2, o, sx, sy, sc22, false, vw, u);
               g2.globalAlpha = 1;
             }
           }
         }
       }
+      g2.restore();
       if (k.boostT > 0) {
         g2.strokeStyle = "rgba(255,255,255,0.55)";
         g2.lineWidth = 6 * u;
         g2.beginPath();
-        for (let i = 0; i < 12; i++) {
-          const a = i / 12 * TAU + 0.2, r0 = vh * (0.42 + (t * 2.6 + i * 0.37) % 1 * 0.34), cx = vw / 2, cy = hy + vh * 0.12;
+        for (let i = 0; i < 16; i++) {
+          const a = i / 16 * TAU + 0.2, r0 = vh * (0.42 + (t * 2.6 + i * 0.37) % 1 * 0.34), cx = vw / 2, cy = hy + vh * 0.12;
           g2.moveTo(cx + Math.cos(a) * r0 * 1.5, cy + Math.sin(a) * r0 * 0.8);
           g2.lineTo(cx + Math.cos(a) * (r0 + vh * 0.13) * 1.5, cy + Math.sin(a) * (r0 + vh * 0.13) * 0.8);
         }
@@ -9909,7 +10380,7 @@
       g2.restore();
     }
     kart(g2, o, sx, sy, sc2, own, vw, u) {
-      const dw = KW * sc2, dh = dw * KART_H / KART_W, t = this.t;
+      const dw = KW * sc2, dh = dw * KART_H / KART_W, t = this.t, sp = o.v / MAXV;
       if (sx < -dw || sx > vw + dw || dw < 4) return;
       let fr = o.vis > 0.3 ? 1 : o.vis < -0.3 ? -1 : 0, wob = 0;
       if (o.spinT > 0) {
@@ -9920,22 +10391,35 @@
         const ph = (t * 3 + i * 0.25) % 1;
         circle(g2, sx + (i % 2 ? 1 : -1) * dw * (0.3 + ph * 0.25), sy - dh * (0.1 + ph * 0.4), dw * (0.05 + ph * 0.09), "rgba(255,255,255," + (0.4 * (1 - ph)).toFixed(2) + ")");
       }
-      g2.drawImage(kartImg(o.p.color, fr), sx - dw / 2 + wob, sy - dh * 0.92, dw, dh);
+      if (o.drift) for (let i = 0; i < 3; i++) {
+        const ph = (t * 4 + i / 3) % 1;
+        circle(g2, sx - o.drift * dw * (0.4 + ph * 0.12) + (i - 1) * dw * 0.04, sy - dh * (0.04 + ph * 0.3), dw * (0.045 + ph * 0.09), "rgba(255,255,255," + (0.34 * (1 - ph)).toFixed(2) + ")");
+      }
+      const img = kartImg(o.p.color, fr), lean = o.spinT > 0 ? 0 : o.vis * 0.06 + o.drift * 0.09, hop = Math.abs(Math.sin(t * 31 + o.place)) * dw * 8e-3 * Math.min(1, sp * 1.5);
+      if (lean) {
+        g2.save();
+        g2.translate(sx + wob, sy);
+        g2.rotate(lean);
+        g2.drawImage(img, -dw / 2, -dh * 0.92 - hop, dw, dh);
+        g2.restore();
+      } else g2.drawImage(img, sx - dw / 2 + wob, sy - dh * 0.92 - hop, dw, dh);
       if (o.boostT > 0) {
-        const fl = 0.7 + Math.random() * 0.6;
+        const fl = 0.75 + Math.random() * 0.5;
         for (let sd = -1; sd <= 1; sd += 2) {
-          oval(g2, sx + sd * dw * 0.165, sy - dh * 0.03, dw * 0.055, dh * 0.2 * fl, "#ff9f1c");
-          oval(g2, sx + sd * dw * 0.165, sy - dh * 0.07, dw * 0.03, dh * 0.11 * fl, "#fff6c9");
+          const fx = sx + sd * dw * 0.175, fy = sy - dh * 0.16;
+          circle(g2, fx, fy, dw * 0.085 * fl, "rgba(255,123,0,0.85)");
+          circle(g2, fx, fy, dw * 0.055 * fl, "#ffd23f");
+          circle(g2, fx, fy, dw * 0.028 * fl, "#fffbe6");
         }
       }
       if (o.drift) {
-        const tier = o.charge >= 2.4 ? 3 : o.charge >= 1.4 ? 2 : o.charge >= 0.65 ? 1 : 0, wx = sx - o.drift * dw * 0.38, wy = sy - dh * 0.06;
+        const tier = o.charge >= 2.4 ? 3 : o.charge >= 1.4 ? 2 : o.charge >= 0.65 ? 1 : 0, wx = sx - o.drift * dw * 0.4, wy = sy - dh * 0.05;
         g2.strokeStyle = ["#ffffff", "#45f0ff", "#ffd23f", "#ff8fd8"][tier];
-        g2.lineWidth = Math.max(2, dw * (0.012 + tier * 6e-3));
+        g2.lineWidth = Math.max(2, dw * (0.014 + tier * 7e-3));
         g2.lineCap = "round";
         g2.beginPath();
-        for (let i = 0; i < 5 + tier * 2; i++) {
-          const a = -Math.PI / 2 - o.drift * (0.2 + Math.random() * 1.1), len = dw * (0.06 + Math.random() * (0.1 + tier * 0.05));
+        for (let i = 0; i < 6 + tier * 3; i++) {
+          const a = -Math.PI / 2 - o.drift * (0.2 + Math.random() * 1.1), len = dw * (0.07 + Math.random() * (0.11 + tier * 0.06));
           g2.moveTo(wx, wy);
           g2.lineTo(wx + Math.cos(a) * len, wy + Math.sin(a) * len);
         }
@@ -9945,19 +10429,55 @@
         circle(g2, sx, sy - dh * 0.45, dw * 0.6, "rgba(120,220,255,0.22)");
         ring(g2, sx, sy - dh * 0.45, dw * 0.6, "rgba(233,251,255,0.85)", Math.max(2, dw * 0.025));
       }
-      if (o.cloudT > 0) cloudShape(g2, sx, sy - dh * 1.2, dw * 0.4, true);
+      if (o.cloudT > 0) cloudShape(g2, sx, sy - dh * 1.1, dw * 0.4, true);
       if (!own && dw > (o.bot ? 120 : 40)) {
-        const fs = clamp(dw * 0.16, 15, 34 * Math.max(u, 0.7)), y = sy - dh * (o.cloudT > 0 ? 1.62 : 1.08);
+        const fs = clamp(dw * 0.16, 15, 34 * Math.max(u, 0.7)), y = sy - dh * (o.cloudT > 0 ? 1.5 : 1);
         outlineText(g2, o.p.name, sx, y, fs, o.bot ? CREAM : pcolor(o.p), INK, fs * 0.28, "center", 700);
       }
     }
     hud(g2, v, k, m) {
       const vw = v.w, vh = v.h, col = pcolor(k.p), lap = clamp(Math.floor(k.z / this.L) + 1, 1, LAPS), t = this.t;
-      fillRR(g2, 24 * m, 24 * m, 330 * m, 76 * m, 38 * m, "rgba(12,10,34,0.72)");
-      beanBadge(g2, 62 * m, 62 * m, 30 * m, k.p);
-      textFit(g2, k.p.name, 104 * m, 64 * m, 230 * m, 34 * m, CREAM, "left", 700);
+      const rh = 44 * m;
+      this.rank.forEach((o, i) => {
+        const y = 22 * m + i * rh + rh / 2, me = o === k, wd = (o.bot && !me ? 104 : 270) * m;
+        fillRR(g2, 20 * m, y - rh * 0.44, wd, rh * 0.88, rh * 0.44, me ? SUN : "rgba(12,10,34,0.66)");
+        text(g2, String(i + 1), 44 * m, y + 1, 24 * m, me ? INK : CREAM, "center", 700);
+        beanBadge(g2, 86 * m, y, 15 * m, o.p);
+        if (!o.bot || me) textFit(g2, o.p.name, 112 * m, y + 1, 150 * m, 22 * m, me ? INK : CREAM, "left", 700);
+      });
       fillRR(g2, vw - 254 * m, 24 * m, 230 * m, 76 * m, 38 * m, "rgba(12,10,34,0.72)");
       text(g2, "Lap " + lap + " of " + LAPS, vw - 139 * m, 64 * m, 34 * m, CREAM, "center", 700);
+      const mp = this.mini, ms = 190 * m, mx = vw - 139 * m, my = 228 * m, at = (o) => mp[Math.floor(this.wrap(o.z) / SEG / 3) % mp.length];
+      g2.lineJoin = "round";
+      g2.beginPath();
+      for (let i = 0; i < mp.length; i++) {
+        const q2 = mp[i];
+        if (i) g2.lineTo(mx + q2[0] * ms, my + q2[1] * ms);
+        else g2.moveTo(mx + q2[0] * ms, my + q2[1] * ms);
+      }
+      g2.closePath();
+      g2.strokeStyle = "rgba(12,10,34,0.72)";
+      g2.lineWidth = 17 * m;
+      g2.stroke();
+      g2.strokeStyle = "rgba(255,255,255,0.92)";
+      g2.lineWidth = 6 * m;
+      g2.stroke();
+      for (let i = this.rank.length - 1; i >= 0; i--) {
+        const o = this.rank[i];
+        if (o.bot) {
+          const q2 = at(o);
+          circle(g2, mx + q2[0] * ms, my + q2[1] * ms, 7 * m, INK);
+          circle(g2, mx + q2[0] * ms, my + q2[1] * ms, 5 * m, pcolor(o.p));
+        }
+      }
+      for (let i = this.rank.length - 1; i >= 0; i--) {
+        const o = this.rank[i];
+        if (!o.bot) {
+          const q2 = at(o);
+          circle(g2, mx + q2[0] * ms, my + q2[1] * ms, (o === k ? 13 : 10) * m, "#ffffff");
+          circle(g2, mx + q2[0] * ms, my + q2[1] * ms, (o === k ? 9 : 7) * m, pcolor(o.p));
+        }
+      }
       outlineText(g2, ORD[k.place - 1], 34 * m, vh - 92 * m, 150 * m, col, INK, 18 * m, "left", 700);
       const bx = vw - 200 * m, by = vh - 200 * m, bs = 168 * m, shown = k.roul > 0 ? Object.keys(ITEMS)[Math.floor(t * 14) % 5] : k.item;
       fillRR(g2, bx, by, bs, bs, 40 * m, "rgba(12,10,34,0.78)");
@@ -12726,71 +13246,82 @@
   }
   var KIND = { race: "Racing", sport: "Sports", party: "Party game", mode: "Party mode" };
   var playersLabel = (d) => d.min === d.max ? d.min + " players" : d.min + " to " + d.max + " players";
+  var GX = 90;
+  var GY2 = 150;
+  var CW = 298;
+  var CH = 172;
+  var GAP = 18;
+  var COLS = 4;
+  function cardRect(i, S3) {
+    return { x: GX + i % COLS * (CW + GAP), y: GY2 + Math.floor(i / COLS) * (CH + GAP) - (S3.railX || 0), w: CW, h: CH };
+  }
   function drawHome(g2, S3) {
     const t = S3.t, defs = S3.cards, f = S3.focus, def = defs[f];
     drawBackdrop(g2, t);
     drawLogo(g2, 90, 44, 84);
     drawTicket(g2, 1390, 36, 440, 200);
     drawPlayers(g2, 1390, 262, 440, 494, t);
-    const hx = 90, hy = 158, hw = 1250, hh = 598;
-    softShadow(g2, hx, hy, hw, hh, 0.4);
-    g2.save();
-    rr(g2, hx, hy, hw, hh, 40);
-    g2.clip();
-    g2.translate(hx, hy);
-    g2.save();
-    def.cover(g2, hw, hh, t);
-    g2.restore();
-    g2.fillStyle = vgrad(g2, hh * 0.45, hh, [0, "rgba(12,10,34,0)", 1, "rgba(12,10,34,0.86)"]);
-    g2.fillRect(0, hh * 0.45, hw, hh * 0.55);
-    textFit(g2, def.name, 48, hh - 132, hw * 0.7, 100, CREAM, "left", 700);
-    textFit(g2, def.blurb, 50, hh - 52, hw - 100, 36, rgba(CREAM, 0.88), "left", 500);
-    g2.restore();
-    let cx = hx + 36;
-    const chip = (label, bg, fg) => {
-      const w = textW(g2, label, 28, 700) + 44;
-      fillRR(g2, cx, hy + 30, w, 52, 26, bg);
-      text(g2, label, cx + w / 2, hy + 57, 28, fg, "center", 700);
-      cx += w + 14;
-    };
-    chip(KIND[def.kind] || "Game", SUN, INK);
-    chip(playersLabel(def), "rgba(12,10,34,0.72)", CREAM);
-    const cw = 232, ch = 176, gap = 22, ry = 792;
-    const visible = 5, first = clamp(f - 2, 0, Math.max(0, defs.length - visible));
-    S3.railX += (90 - first * (cw + gap) - S3.railX) * Math.min(1, S3.dt * 10);
-    g2.save();
-    g2.beginPath();
-    g2.rect(60, ry - 40, 1310, ch + 90);
-    g2.clip();
-    for (let i = 0; i < defs.length; i++) {
-      const d = defs[i], on2 = i === f, x = S3.railX + i * (cw + gap), k = on2 ? 1.1 : 1;
-      if (x < -cw || x > 1400) continue;
-      const w = cw * k, h = ch * k, px2 = x - (w - cw) / 2, py2 = ry - (h - ch) / 2 - (on2 ? 8 : 0);
-      softShadow(g2, px2, py2, w, h, on2 ? 0.45 : 0.25);
+    const rows = Math.ceil(defs.length / COLS), first = clamp(Math.floor(f / COLS) - 2, 0, Math.max(0, rows - 4));
+    S3.railX += (first * (CH + GAP) - S3.railX) * Math.min(1, S3.dt * 10);
+    if (S3.popF !== f) {
+      S3.popF = f;
+      S3.popT = t;
+    }
+    const pop = 1 - Math.pow(1 - clamp((t - S3.popT) * 7, 0, 1), 3);
+    const tile = (i) => {
+      const d = defs[i], on2 = i === f, r = cardRect(i, S3), k = on2 ? 1 + 0.08 * pop : 1, w = r.w * k, h = r.h * k, px2 = r.x - (w - r.w) / 2, py2 = r.y - (h - r.h) / 2 - (on2 ? 6 * pop : 0);
+      if (py2 > 930 || py2 + h < 120) return;
+      softShadow(g2, px2, py2, w, h, on2 ? 0.5 : 0.25);
       g2.save();
       rr(g2, px2, py2, w, h, 26);
       g2.clip();
-      g2.drawImage(coverSprite(d, 464, 352), px2, py2, w, h);
-      g2.fillStyle = "rgba(12,10,34,0.78)";
-      g2.fillRect(px2, py2 + h - 52 * k, w, 52 * k);
-      textFit(g2, d.name, px2 + w / 2, py2 + h - 25 * k, w - 24, 27 * k, CREAM, "center", 700);
+      if (on2) {
+        g2.save();
+        g2.translate(px2, py2);
+        d.cover(g2, w, h, t);
+        g2.restore();
+      } else g2.drawImage(coverSprite(d, 596, 344), px2, py2, w, h);
+      g2.fillStyle = "rgba(12,10,34,0.8)";
+      g2.fillRect(px2, py2 + h - 48 * k, w, 48 * k);
+      textFit(g2, d.name, px2 + w / 2, py2 + h - 23 * k, w - 24, 26 * k, CREAM, "center", 700);
       g2.restore();
+      const lab = KIND[d.kind] || "Game", lw = textW(g2, lab, 18, 700) + 24;
+      fillRR(g2, px2 + 12, py2 + 12, lw, 30, 15, d.kind === "mode" ? SUN : "rgba(12,10,34,0.74)");
+      text(g2, lab, px2 + 12 + lw / 2, py2 + 28, 18, d.kind === "mode" ? INK : CREAM, "center", 700);
       if (on2) strokeRR(g2, px2 - 3, py2 - 3, w + 6, h + 6, 29, SUN, 7);
+    };
+    g2.save();
+    if (rows > 4) {
+      g2.beginPath();
+      g2.rect(40, 126, 1320, 774);
+      g2.clip();
     }
+    for (let i = 0; i < defs.length; i++) if (i !== f) tile(i);
+    tile(f);
     g2.restore();
-    if (first > 0) text(g2, "\u2039", 66, ry + ch / 2, 70, rgba(CREAM, 0.6));
-    if (first + visible < defs.length) text(g2, "\u203A", 1360, ry + ch / 2, 70, rgba(CREAM, 0.6));
+    panel(g2, GX, 908, 1246, 106, 28, PLUM);
+    textFit(g2, def.name, GX + 32, 946, 520, 40, CREAM, "left", 700);
+    let cx = GX + 32 + Math.min(520, textW(g2, def.name, 40, 700)) + 22;
+    const chip = (label, bg, fg) => {
+      const w = textW(g2, label, 24, 700) + 36;
+      fillRR(g2, cx, 924, w, 44, 22, bg);
+      text(g2, label, cx + w / 2, 947, 24, fg, "center", 700);
+      cx += w + 12;
+    };
+    chip(KIND[def.kind] || "Game", SUN, INK);
+    chip(playersLabel(def), "rgba(12,10,34,0.72)", CREAM);
+    textFit(g2, def.blurb, GX + 32, 990, 1180, 26, rgba(CREAM, 0.82), "left", 500);
     panel(g2, 1390, 782, 440, 196, 30, PLUM);
     const h0 = host();
     const who = h0 && h0.connected ? h0.name + " is picking" : "Pick a game";
     textFit(g2, who, 1422, 832, 376, 34, CREAM, "left", 700);
-    wrapText(g2, P.free ? "Anyone can choose. Press OK to play." : "Choose with the D-pad, then press OK. Others can ask for control on their phone.", 1422, 884, 380, 25, 34, rgba(CREAM, 0.68), "left", 500);
+    wrapText(g2, P.free ? "Anyone can choose. Press OK to play." : "Move with the D-pad, then press OK. Others can ask for control on their phone.", 1422, 884, 380, 25, 34, rgba(CREAM, 0.68), "left", 500);
     drawFooter(g2, S3);
   }
   function drawFooter(g2, S3) {
     if (audioLocked()) text(g2, "Sound is off until someone presses a key on the TV remote or keyboard", 90, 1040, 24, rgba(CREAM, 0.5), "left", 500);
     else if (IS_PC) text(g2, "Keyboard: arrows move, Enter is OK, Esc is back. F11 leaves full screen, Alt+F4 closes Homebase.", 90, 1040, 22, rgba(CREAM, 0.45), "left", 500);
-    text(g2, "v2.1.0" + (S3.updateReady ? "  update ready" : ""), W - 90, 1040, 22, rgba(CREAM, 0.4), "right", 500);
+    text(g2, "v2.2.0" + (S3.updateReady ? "  update ready" : ""), W - 90, 1040, 22, rgba(CREAM, 0.4), "right", 500);
   }
   function ctrlIcon(g2, kind, x, y, s) {
     const ph = (rot) => {
@@ -12982,7 +13513,7 @@
     t: 0,
     dt: 0,
     focus: 0,
-    railX: 90,
+    railX: 0,
     cards: [PARTY].concat(GAMES),
     def: null,
     game: null,
@@ -13216,11 +13747,18 @@
   function nav(n) {
     const cards = S2.cards.length;
     if (S2.view === "home") {
+      const C = 4, f = S2.focus;
       if (n === "left") {
-        S2.focus = (S2.focus + cards - 1) % cards;
+        S2.focus = f % C === 0 ? Math.min(cards - 1, f + C - 1) : f - 1;
         sfx.move();
       } else if (n === "right") {
-        S2.focus = (S2.focus + 1) % cards;
+        S2.focus = f % C === C - 1 || f === cards - 1 ? f - f % C : f + 1;
+        sfx.move();
+      } else if (n === "up") {
+        S2.focus = f - C >= 0 ? f - C : f + C * Math.floor((cards - 1 - f) / C);
+        sfx.move();
+      } else if (n === "down") {
+        S2.focus = f + C < cards ? f + C : f % C;
         sfx.move();
       } else if (n === "ok") {
         sfx.ok();
@@ -13519,8 +14057,10 @@
       }
       if (S2.view === "home") {
         const i = cardAt(q2);
-        if (i >= 0) S2.focus = i;
-        nav("ok");
+        if (i >= 0) {
+          S2.focus = i;
+          nav("ok");
+        }
         return;
       }
       if (inGame() && S2.paused) {
@@ -13539,9 +14079,11 @@
     });
   }
   function cardAt(q2) {
-    if (q2.y < 760 || q2.y > 990 || q2.x > 1370) return -1;
-    const i = Math.floor((q2.x - S2.railX) / 254);
-    return i >= 0 && i < S2.cards.length ? i : -1;
+    for (let i = 0; i < S2.cards.length; i++) {
+      const r = cardRect(i, S2);
+      if (q2.x >= r.x && q2.x <= r.x + r.w && q2.y >= r.y && q2.y <= r.y + r.h) return i;
+    }
+    return -1;
   }
   var last = 0;
   var perfN = 0;
@@ -13659,7 +14201,7 @@
       x.onload = () => {
         try {
           const j = JSON.parse(x.responseText);
-          if (j.b && j.b !== "mxdq1deu") {
+          if (j.b && j.b !== "mxge27u2") {
             S2.updateReady = true;
             S2.newBuild = j.b;
           }
@@ -13678,7 +14220,7 @@
     startNet();
     playMusic("menu");
     const b = backing();
-    log("load", { w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio || 1, bw: b.bw, bh: b.bh, rtc: !!window.RTCPeerConnection, ac: !!(window.AudioContext || window.webkitAudioContext), build: "mxdq1deu" });
+    log("load", { w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio || 1, bw: b.bw, bh: b.bh, rtc: !!window.RTCPeerConnection, ac: !!(window.AudioContext || window.webkitAudioContext), build: "mxge27u2" });
     if (document.fonts && document.fonts.load) {
       try {
         document.fonts.load("700 30px Fredoka");

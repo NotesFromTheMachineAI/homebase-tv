@@ -1621,17 +1621,17 @@
         };
         const origAddTrack = window2.RTCPeerConnection.prototype.addTrack;
         window2.RTCPeerConnection.prototype.addTrack = function addTrack(track, stream) {
-          let sender = origAddTrack.apply(this, arguments);
-          if (!sender) {
-            sender = shimSenderWithDtmf(this, track);
-            this._senders.push(sender);
+          let sender2 = origAddTrack.apply(this, arguments);
+          if (!sender2) {
+            sender2 = shimSenderWithDtmf(this, track);
+            this._senders.push(sender2);
           }
-          return sender;
+          return sender2;
         };
         const origRemoveTrack = window2.RTCPeerConnection.prototype.removeTrack;
-        window2.RTCPeerConnection.prototype.removeTrack = function removeTrack(sender) {
+        window2.RTCPeerConnection.prototype.removeTrack = function removeTrack(sender2) {
           origRemoveTrack.apply(this, arguments);
-          const idx = this._senders.indexOf(sender);
+          const idx = this._senders.indexOf(sender2);
           if (idx !== -1) {
             this._senders.splice(idx, 1);
           }
@@ -1650,9 +1650,9 @@
         this._senders = this._senders || [];
         origRemoveStream.apply(this, [stream]);
         stream.getTracks().forEach((track) => {
-          const sender = this._senders.find((s) => s.track === track);
-          if (sender) {
-            this._senders.splice(this._senders.indexOf(sender), 1);
+          const sender2 = this._senders.find((s) => s.track === track);
+          if (sender2) {
+            this._senders.splice(this._senders.indexOf(sender2), 1);
           }
         });
       };
@@ -1660,7 +1660,7 @@
       const origGetSenders = window2.RTCPeerConnection.prototype.getSenders;
       window2.RTCPeerConnection.prototype.getSenders = function getSenders() {
         const senders = origGetSenders.apply(this, []);
-        senders.forEach((sender) => sender._pc = this);
+        senders.forEach((sender2) => sender2._pc = this);
         return senders;
       };
       Object.defineProperty(window2.RTCRtpSender.prototype, "dtmf", {
@@ -1689,26 +1689,26 @@
       if (origGetSenders) {
         window2.RTCPeerConnection.prototype.getSenders = function getSenders() {
           const senders = origGetSenders.apply(this, []);
-          senders.forEach((sender) => sender._pc = this);
+          senders.forEach((sender2) => sender2._pc = this);
           return senders;
         };
       }
       const origAddTrack = window2.RTCPeerConnection.prototype.addTrack;
       if (origAddTrack) {
         window2.RTCPeerConnection.prototype.addTrack = function addTrack() {
-          const sender = origAddTrack.apply(this, arguments);
-          sender._pc = this;
-          return sender;
+          const sender2 = origAddTrack.apply(this, arguments);
+          sender2._pc = this;
+          return sender2;
         };
       }
       window2.RTCRtpSender.prototype.getStats = function getStats() {
-        const sender = this;
+        const sender2 = this;
         return this._pc.getStats().then((result) => (
           /* Note: this will include stats of all senders that
            *   send a track with the same id as sender.track as
            *   it is not possible to identify the RTCRtpSender.
            */
-          filterStats(result, sender.track, true)
+          filterStats(result, sender2.track, true)
         ));
       };
     }
@@ -1737,15 +1737,15 @@
     window2.RTCPeerConnection.prototype.getStats = function getStats() {
       if (arguments.length > 0 && arguments[0] instanceof window2.MediaStreamTrack) {
         const track = arguments[0];
-        let sender;
+        let sender2;
         let receiver;
         let err;
         this.getSenders().forEach((s) => {
           if (s.track === track) {
-            if (sender) {
+            if (sender2) {
               err = true;
             } else {
-              sender = s;
+              sender2 = s;
             }
           }
         });
@@ -1759,13 +1759,13 @@
           }
           return r.track === track;
         });
-        if (err || sender && receiver) {
+        if (err || sender2 && receiver) {
           return Promise.reject(new DOMException(
             "There are more than one sender or receiver for the track.",
             "InvalidAccessError"
           ));
-        } else if (sender) {
-          return sender.getStats();
+        } else if (sender2) {
+          return sender2.getStats();
         } else if (receiver) {
           return receiver.getStats();
         }
@@ -1788,13 +1788,13 @@
         return origAddTrack.apply(this, arguments);
       }
       this._shimmedLocalStreams = this._shimmedLocalStreams || {};
-      const sender = origAddTrack.apply(this, arguments);
+      const sender2 = origAddTrack.apply(this, arguments);
       if (!this._shimmedLocalStreams[stream.id]) {
-        this._shimmedLocalStreams[stream.id] = [stream, sender];
-      } else if (this._shimmedLocalStreams[stream.id].indexOf(sender) === -1) {
-        this._shimmedLocalStreams[stream.id].push(sender);
+        this._shimmedLocalStreams[stream.id] = [stream, sender2];
+      } else if (this._shimmedLocalStreams[stream.id].indexOf(sender2) === -1) {
+        this._shimmedLocalStreams[stream.id].push(sender2);
       }
-      return sender;
+      return sender2;
     };
     const origAddStream = window2.RTCPeerConnection.prototype.addStream;
     window2.RTCPeerConnection.prototype.addStream = function addStream(stream) {
@@ -1820,11 +1820,11 @@
       return origRemoveStream.apply(this, arguments);
     };
     const origRemoveTrack = window2.RTCPeerConnection.prototype.removeTrack;
-    window2.RTCPeerConnection.prototype.removeTrack = function removeTrack(sender) {
+    window2.RTCPeerConnection.prototype.removeTrack = function removeTrack(sender2) {
       this._shimmedLocalStreams = this._shimmedLocalStreams || {};
-      if (sender) {
+      if (sender2) {
         Object.keys(this._shimmedLocalStreams).forEach((streamId) => {
-          const idx = this._shimmedLocalStreams[streamId].indexOf(sender);
+          const idx = this._shimmedLocalStreams[streamId].indexOf(sender2);
           if (idx !== -1) {
             this._shimmedLocalStreams[streamId].splice(idx, 1);
           }
@@ -1993,17 +1993,17 @@
         }
       }
     );
-    window2.RTCPeerConnection.prototype.removeTrack = function removeTrack(sender) {
+    window2.RTCPeerConnection.prototype.removeTrack = function removeTrack(sender2) {
       if (this.signalingState === "closed") {
         throw new DOMException(
           "The RTCPeerConnection's signalingState is 'closed'.",
           "InvalidStateError"
         );
       }
-      if (!sender._pc) {
+      if (!sender2._pc) {
         throw new DOMException("Argument 1 of RTCPeerConnection.removeTrack does not implement interface RTCRtpSender.", "TypeError");
       }
-      const isLocal = sender._pc === this;
+      const isLocal = sender2._pc === this;
       if (!isLocal) {
         throw new DOMException(
           "Sender was not created by this connection.",
@@ -2013,7 +2013,7 @@
       this._streams = this._streams || {};
       let stream;
       Object.keys(this._streams).forEach((streamid) => {
-        const hasTrack = this._streams[streamid].getTracks().find((track) => sender.track === track);
+        const hasTrack = this._streams[streamid].getTracks().find((track) => sender2.track === track);
         if (hasTrack) {
           stream = this._streams[streamid];
         }
@@ -2022,7 +2022,7 @@
         if (stream.getTracks().length === 1) {
           this.removeStream(this._reverseStreams[stream.id]);
         } else {
-          stream.removeTrack(sender.track);
+          stream.removeTrack(sender2.track);
         }
         this.dispatchEvent(new Event("negotiationneeded"));
       }
@@ -2236,16 +2236,16 @@
     if (origGetSenders) {
       window2.RTCPeerConnection.prototype.getSenders = function getSenders() {
         const senders = origGetSenders.apply(this, []);
-        senders.forEach((sender) => sender._pc = this);
+        senders.forEach((sender2) => sender2._pc = this);
         return senders;
       };
     }
     const origAddTrack = window2.RTCPeerConnection.prototype.addTrack;
     if (origAddTrack) {
       window2.RTCPeerConnection.prototype.addTrack = function addTrack() {
-        const sender = origAddTrack.apply(this, arguments);
-        sender._pc = this;
-        return sender;
+        const sender2 = origAddTrack.apply(this, arguments);
+        sender2._pc = this;
+        return sender2;
       };
     }
     window2.RTCRtpSender.prototype.getStats = function getStats() {
@@ -2281,9 +2281,9 @@
     }
     window2.RTCPeerConnection.prototype.removeStream = function removeStream(stream) {
       deprecated("removeStream", "removeTrack");
-      this.getSenders().forEach((sender) => {
-        if (sender.track && stream.getTracks().includes(sender.track)) {
-          this.removeTrack(sender);
+      this.getSenders().forEach((sender2) => {
+        if (sender2.track && stream.getTracks().includes(sender2.track)) {
+          this.removeTrack(sender2);
         }
       });
     };
@@ -2332,17 +2332,17 @@
         }
         const transceiver = origAddTransceiver.apply(this, arguments);
         if (shouldPerformCheck) {
-          const { sender } = transceiver;
-          const params = sender.getParameters();
+          const { sender: sender2 } = transceiver;
+          const params = sender2.getParameters();
           if (!("encodings" in params) || // Avoid being fooled by patched getParameters() below.
           params.encodings.length === 1 && Object.keys(params.encodings[0]).length === 0) {
             params.encodings = sendEncodings;
-            sender.sendEncodings = sendEncodings;
+            sender2.sendEncodings = sendEncodings;
             this.setParametersPromises.push(
-              sender.setParameters(params).then(() => {
-                delete sender.sendEncodings;
+              sender2.setParameters(params).then(() => {
+                delete sender2.sendEncodings;
               }).catch(() => {
-                delete sender.sendEncodings;
+                delete sender2.sendEncodings;
               })
             );
           }
@@ -2477,9 +2477,9 @@
         }
         this._localStreams.splice(index, 1);
         const tracks = stream.getTracks();
-        this.getSenders().forEach((sender) => {
-          if (tracks.includes(sender.track)) {
-            this.removeTrack(sender);
+        this.getSenders().forEach((sender2) => {
+          if (tracks.includes(sender2.track)) {
+            this.removeTrack(sender2);
           }
         });
       };
@@ -4822,6 +4822,367 @@
   var QUAD = ["#FF5D73", "#45C4F9", "#FFD23F", "#2EE6A6"];
   var IS_PC = typeof location !== "undefined" && /[?&]app=pc/.test(location.search);
 
+  // src/shared/link.js
+  var RT = "wss://hgbxafqhohafgjmpncsy.supabase.co/realtime/v1/websocket?apikey=sb_publishable_0S2ZnMqGTIbuk3pKKnDCtg_ADTeDwVP&vsn=1.0.0";
+  var ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun.cloudflare.com:3478" }] };
+  var W = typeof window !== "undefined" ? window : {};
+  var RTC = W.RTCPeerConnection || W.webkitRTCPeerConnection;
+  var noop = () => {
+  };
+  var sdpOf = (d) => W.RTCSessionDescription ? new W.RTCSessionDescription(d) : d;
+  var iceOf = (c) => W.RTCIceCandidate ? new W.RTCIceCandidate(c) : c;
+  var cand = (c) => ({ candidate: c.candidate, sdpMid: c.sdpMid, sdpMLineIndex: c.sdpMLineIndex });
+  function Channel(room, me, on2) {
+    const topic = "realtime:hb2-" + room;
+    let ws = null, ref = 1, joined = false, hb = null, dead = false, backoff = 600;
+    const raw = (o) => {
+      try {
+        ws.send(JSON.stringify(o));
+        return true;
+      } catch (e) {
+        return false;
+      }
+    };
+    function open() {
+      if (dead || W.HB_NORT) return;
+      try {
+        ws = new WebSocket(RT);
+      } catch (e) {
+        again();
+        return;
+      }
+      const sock = ws;
+      sock.onopen = () => {
+        raw({ topic, event: "phx_join", payload: { config: { broadcast: { ack: false, self: false }, presence: { key: "" }, postgres_changes: [], private: false } }, ref: String(ref++), join_ref: "1" });
+        clearInterval(hb);
+        hb = setInterval(() => raw({ topic: "phoenix", event: "heartbeat", payload: {}, ref: String(ref++) }), 25e3);
+      };
+      sock.onmessage = (ev) => {
+        let m;
+        try {
+          m = JSON.parse(ev.data);
+        } catch (e) {
+          return;
+        }
+        if (m.topic !== topic) return;
+        if (m.event === "phx_reply" && !joined) {
+          if (m.payload && m.payload.status === "ok") {
+            joined = true;
+            backoff = 600;
+            on2.up(true);
+          } else {
+            log2("rt_refused", { r: JSON.stringify(m.payload || "").slice(0, 120) }, "rtr");
+            try {
+              sock.close();
+            } catch (e) {
+            }
+          }
+        } else if (m.event === "broadcast" && m.payload && m.payload.event === "m") {
+          const d = m.payload.payload;
+          if (d && d.to === me) on2.msg(d);
+        } else if (m.event === "phx_error" || m.event === "phx_close") {
+          try {
+            sock.close();
+          } catch (e) {
+          }
+        }
+      };
+      sock.onerror = noop;
+      sock.onclose = () => {
+        if (ws !== sock) return;
+        clearInterval(hb);
+        if (joined) {
+          joined = false;
+          on2.up(false);
+        }
+        again();
+      };
+    }
+    function again() {
+      if (dead) return;
+      setTimeout(open, backoff);
+      backoff = Math.min(backoff * 1.7, 6e3);
+    }
+    this.send = (to, d) => {
+      if (!joined) return false;
+      d.to = to;
+      d.from = me;
+      return raw({ topic, event: "broadcast", payload: { type: "broadcast", event: "m", payload: d }, ref: String(ref++), join_ref: "1" });
+    };
+    this.close = () => {
+      dead = true;
+      clearInterval(hb);
+      try {
+        ws.close();
+      } catch (e) {
+      }
+    };
+    this.joined = () => joined;
+    open();
+  }
+  function makeLink(peer) {
+    const h = {}, L = {
+      peer,
+      open: false,
+      fast: false,
+      dead: false,
+      dc: null,
+      pc: null,
+      rd: false,
+      q: null,
+      on(ev, fn) {
+        (h[ev] || (h[ev] = [])).push(fn);
+        return L;
+      },
+      emit(ev, a) {
+        (h[ev] || []).slice().forEach((fn) => fn(a));
+      }
+    };
+    return L;
+  }
+  function sender(L, relay) {
+    let last = 0, pend = null, timer = null;
+    L.send = (m) => {
+      const dc = L.dc;
+      if (dc && dc.readyState === "open") {
+        try {
+          dc.send(JSON.stringify(m));
+          return;
+        } catch (e) {
+        }
+      }
+      const t = m && m.t;
+      if (!(L.via && L.via.direct) && (t === "a" || t === "p" || t === "k")) {
+        const now = Date.now();
+        if (now - last < 70) {
+          pend = m;
+          if (!timer) timer = setTimeout(() => {
+            timer = null;
+            if (pend && !L.dead) {
+              const x = pend;
+              pend = null;
+              last = Date.now();
+              relay(x);
+            }
+          }, 70);
+          return;
+        }
+        last = now;
+        pend = null;
+      }
+      relay(m);
+    };
+  }
+  function wire(L, dc) {
+    dc.onopen = () => {
+      if (L.dead) return;
+      L.dc = dc;
+      L.fast = true;
+      log2("link_fast", null, "lf");
+    };
+    dc.onmessage = (e) => {
+      let m;
+      try {
+        m = JSON.parse(e.data);
+      } catch (x) {
+        return;
+      }
+      if (L.open) L.emit("data", m);
+    };
+    dc.onclose = () => {
+      if (L.dc === dc) {
+        L.dc = null;
+        L.fast = false;
+      }
+    };
+  }
+  function closeRtc(L) {
+    try {
+      if (L.dc) L.dc.close();
+    } catch (e) {
+    }
+    try {
+      if (L.pc) L.pc.close();
+    } catch (e) {
+    }
+    L.dc = null;
+    L.pc = null;
+    L.fast = false;
+    L.rd = false;
+    L.q = null;
+  }
+  function addIce(L, c) {
+    if (!L.pc) return;
+    if (L.rd) L.pc.addIceCandidate(iceOf(c)).catch(noop);
+    else (L.q || (L.q = [])).push(c);
+  }
+  function remoteSet(L) {
+    L.rd = true;
+    (L.q || []).forEach((c) => L.pc.addIceCandidate(iceOf(c)).catch(noop));
+    L.q = null;
+  }
+  function joinRoom(room, me) {
+    const L = makeLink("tv"), nonce = Math.random().toString(36).slice(2, 10);
+    let kT = null, tries = 0, alt = null, peer = null, altT = null;
+    function msg(d, via) {
+      if (d.from !== "tv" || L.dead) return;
+      if (d.t === "ok") {
+        L.via = via;
+        if (!L.open) {
+          L.open = true;
+          if (via.direct) {
+            L.fast = true;
+            log2("link_pj", null, "lpj");
+          }
+          clearInterval(kT);
+          kT = null;
+          L.emit("open");
+        }
+      } else if (d.t === "m") {
+        if (L.open) L.emit("data", d.d);
+      } else if (d.t === "off") answer(d.sdp);
+      else if (d.t === "ice") addIce(L, d.c);
+      else if (d.t === "bye") {
+        if (L.open && (!d.n || d.n === nonce)) {
+          L.open = false;
+          closeRtc(L);
+          L.emit("close");
+        }
+      }
+    }
+    const ch = new Channel(room, me, { up(ok) {
+      if (ok) knock();
+    }, msg(d) {
+      msg(d, ch);
+    } });
+    L.via = ch;
+    function knock() {
+      if (L.dead || L.open) return;
+      const k = () => {
+        if (L.dead || L.open) {
+          clearInterval(kT);
+          kT = null;
+          return;
+        }
+        tries++;
+        ch.send("tv", { t: "k", n: nonce });
+        if (alt) alt.send("tv", { t: "k", n: nonce });
+        if (tries === 5) L.emit("quiet");
+      };
+      k();
+      if (!kT) kT = setInterval(k, 1500);
+    }
+    function answer(sdp2) {
+      if (!RTC) return;
+      closeRtc(L);
+      let pc;
+      try {
+        pc = new RTC(ICE);
+      } catch (e) {
+        return;
+      }
+      L.pc = pc;
+      pc.ondatachannel = (e) => wire(L, e.channel);
+      pc.onicecandidate = (e) => {
+        if (e.candidate && !L.dead) ch.send("tv", { t: "ice", c: cand(e.candidate) });
+      };
+      pc.setRemoteDescription(sdpOf(sdp2)).then(() => {
+        remoteSet(L);
+        return pc.createAnswer();
+      }).then((a) => pc.setLocalDescription(a).then(() => {
+        ch.send("tv", { t: "ans", sdp: { type: a.type, sdp: a.sdp } });
+      })).catch(noop);
+    }
+    function startAlt() {
+      if (L.dead || L.open || peer || W.HB_NOPJ) return;
+      let p;
+      try {
+        p = peer = new $416260bce337df90$export$ecd1fc136c422448({ debug: 0 });
+      } catch (e) {
+        return;
+      }
+      const dial = () => {
+        if (L.dead || peer !== p || p.destroyed) return;
+        let c;
+        try {
+          c = p.connect("hb2-" + room, { reliable: true, serialization: "json" });
+        } catch (e) {
+          return;
+        }
+        const via = { direct: true, send(to, d) {
+          if (!c.open) return false;
+          d.to = to;
+          d.from = me;
+          try {
+            c.send(d);
+            return true;
+          } catch (e) {
+            return false;
+          }
+        } };
+        c.on("open", () => {
+          if (L.dead) return;
+          alt = via;
+          knock();
+        });
+        c.on("data", (d) => {
+          if (typeof d === "string") {
+            try {
+              d = JSON.parse(d);
+            } catch (e) {
+              return;
+            }
+          }
+          if (d && d.to === me) msg(d, via);
+        });
+        c.on("close", () => {
+          if (alt === via) alt = null;
+          if (L.via === via && L.open) {
+            L.open = false;
+            closeRtc(L);
+            L.emit("close");
+          }
+        });
+        c.on("error", noop);
+      };
+      p.on("open", dial);
+      p.on("error", (e) => {
+        if (L.dead || peer !== p) return;
+        if (e.type === "peer-unavailable") setTimeout(dial, 3e3);
+        else {
+          try {
+            p.destroy();
+          } catch (_) {
+          }
+          peer = null;
+          altT = setTimeout(startAlt, 5e3);
+        }
+      });
+    }
+    altT = setTimeout(startAlt, 4e3);
+    sender(L, (m) => L.via.send("tv", { t: "m", d: m }));
+    L.close = () => {
+      if (L.dead) return;
+      L.dead = true;
+      L.open = false;
+      clearInterval(kT);
+      clearTimeout(altT);
+      L.via.send("tv", { t: "bye", n: nonce });
+      closeRtc(L);
+      setTimeout(() => {
+        ch.close();
+        try {
+          if (peer) peer.destroy();
+        } catch (e) {
+        }
+      }, 200);
+    };
+    setTimeout(() => {
+      if (!L.dead && !L.open && !ch.joined() && !alt) L.emit("offline");
+    }, 9e3);
+    return L;
+  }
+
   // src/pad/sensors.js
   var sens = {
     ok: false,
@@ -5803,133 +6164,59 @@
     });
   }
   function hello() {
-    return { t: "hi", id: A.id, n: A.prof.n, c: A.prof.c, f: A.prof.f, v: "2.1.0", cap: { m: sens.ok, app: A.app } };
+    return { t: "hi", id: A.id, n: A.prof.n, c: A.prof.c, f: A.prof.f, v: "2.2.0", cap: { m: sens.ok, app: A.app } };
   }
   function setStatus(s) {
     A.status = s;
     paintBar();
   }
-  function connect(fresh) {
+  function connect() {
     clearTimeout(A.retryT);
     if (A.stop || !A.prof || A.room.length !== 4) return;
     window.HB_ROOM = A.room;
+    const other = () => {
+      A.stop = "user";
+      showCode();
+    };
     if (A.status !== "ready") {
       setStatus("connecting");
-      statusScreen("Looking for TV " + A.room, "Make sure Homebase is open on the TV or PC.", "Use a different code", () => {
-        A.stop = "user";
-        showCode();
-      });
+      statusScreen("Looking for TV " + A.room, "Make sure Homebase is open on the TV or PC.", "Use a different code", other);
       A.stop = "";
     }
-    if (fresh && A.conn) {
+    if (A.conn) {
       try {
         A.conn.close();
       } catch (e) {
       }
       A.conn = null;
     }
-    if (!A.peer || A.peer.destroyed) {
-      let peer;
-      try {
-        peer = new $416260bce337df90$export$ecd1fc136c422448({ debug: 0 });
-      } catch (e) {
-        A.stop = "unsupported";
-        statusScreen("This browser cannot connect", "Try the Homebase Remote app or Chrome.");
-        log2("peer_fail", { msg: String(e && e.message) });
-        return;
-      }
-      A.peer = peer;
-      peer.on("open", dial);
-      peer.on("disconnected", () => {
-        setTimeout(() => {
-          if (A.peer === peer && !peer.destroyed && peer.disconnected) {
-            try {
-              peer.reconnect();
-            } catch (e) {
-            }
-          }
-        }, 800);
-      });
-      peer.on("error", (e) => {
-        log2("peer_error", { type: e.type }, "pe" + e.type);
-        if (e.type === "browser-incompatible") {
-          A.stop = "unsupported";
-          statusScreen("This browser cannot connect", "Try the Homebase Remote app or Chrome.");
-          return;
-        }
-        if (e.type === "peer-unavailable") {
-          if (A.status !== "ready") statusScreen("No TV with code " + A.room + " yet", "Open Homebase on the TV, or check the code.", "Use a different code", () => {
-            A.stop = "user";
-            showCode();
-          });
-          retry(2500);
-          return;
-        }
-        retry(2e3);
-      });
-    } else if (A.peer.open) dial();
-    else if (A.peer.disconnected) {
-      try {
-        A.peer.reconnect();
-      } catch (e) {
-      }
-      retry(3e3);
-    }
-  }
-  function dial() {
-    if (A.stop) return;
-    if (A.conn) {
-      try {
-        A.conn.close();
-      } catch (e) {
-      }
-    }
-    let c;
-    try {
-      c = A.peer.connect("hb2-" + A.room, { reliable: true, serialization: "json" });
-    } catch (e) {
-      retry(2e3);
-      return;
-    }
+    const c = joinRoom(A.room, A.id);
     A.conn = c;
-    const to = setTimeout(() => {
-      if (A.conn === c && !c.open) {
-        try {
-          c.close();
-        } catch (e) {
-        }
-        A.conn = null;
-        retry(800);
-      }
-    }, 8e3);
     c.on("open", () => {
-      clearTimeout(to);
       if (A.conn !== c) return;
       c.send(hello());
       A.lastEcho = Date.now();
+      log2("link_open", null, "lo");
     });
     c.on("data", (m) => {
-      if (A.conn !== c) return;
-      if (typeof m === "string") {
-        try {
-          m = JSON.parse(m);
-        } catch (e) {
-          return;
-        }
-      }
-      onMsg(m);
+      if (A.conn === c) onMsg(m);
     });
     c.on("close", () => {
-      clearTimeout(to);
       if (A.conn === c) {
         A.conn = null;
         lost();
       }
     });
-    c.on("error", () => {
-      if (A.conn === c) {
-        A.conn = null;
-        lost();
+    c.on("quiet", () => {
+      if (A.conn === c && A.status !== "ready") {
+        log2("no_tv", null, "ntv");
+        statusScreen("No TV with code " + A.room + " yet", "Open Homebase on the TV or PC, or check the code.", "Use a different code", other);
+      }
+    });
+    c.on("offline", () => {
+      if (A.conn === c && A.status !== "ready") {
+        log2("rt_offline", null, "rto");
+        statusScreen("This phone cannot reach Homebase", "Check that it is online. It keeps trying by itself.", "Use a different code", other);
       }
     });
   }
@@ -6103,7 +6390,7 @@
       A.room = "";
       showCode();
     });
-    el2("p", "ver", s, "Homebase Remote 2.1.0" + (sens.ok ? "  motion ok" : "  no motion"));
+    el2("p", "ver", s, "Homebase Remote 2.2.0" + (sens.ok ? "  motion ok" : "  no motion"));
     item("Close", close, "");
   }
   function tick() {
@@ -6144,7 +6431,7 @@
       x.onload = () => {
         try {
           const j = JSON.parse(x.responseText);
-          if (j.b && j.b !== "mxdq1deu" && (!A.lay || A.lay.l === "nav" || A.lay.l === "wait")) location.replace(location.pathname + "?room=" + A.room + "&v=" + j.b);
+          if (j.b && j.b !== "mxge27u2" && (!A.lay || A.lay.l === "nav" || A.lay.l === "wait")) location.replace(location.pathname + "?room=" + A.room + "&v=" + j.b);
         } catch (e) {
         }
       };
@@ -6171,7 +6458,7 @@
     buildShell();
     paintBar();
     if (!needsPermission()) startSensors();
-    log2("load", { secure: window.isSecureContext, DM: "DeviceMotionEvent" in window, app: A.app, room: !!A.room, w: window.innerWidth, h: window.innerHeight, prof: !!A.prof, build: "mxdq1deu" });
+    log2("load", { secure: window.isSecureContext, DM: "DeviceMotionEvent" in window, app: A.app, room: !!A.room, w: window.innerWidth, h: window.innerHeight, prof: !!A.prof, build: "mxge27u2" });
     setTimeout(() => log2("motion", { ok: sens.ok, n: sens.events, rot: sens.hasRot, lin: sens.hasLin, g: sens.G.map((v) => +v.toFixed(1)) }, "mo"), 4e3);
     if (!A.prof) showProfile(true);
     else if (A.room.length !== 4) showCode();
