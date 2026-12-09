@@ -7719,7 +7719,7 @@
     p.cap = m.cap || {};
     p.ver = m.v;
     if (!host() || !host().connected && now() - (host().dropAt || 0) > 4e3) setHost(p.id, "first");
-    send(p, { t: "wel", seat: p.seat, room: net.room, color: p.color, name: p.name, host: P.hostId === p.id, v: "2.2.0" });
+    send(p, { t: "wel", seat: p.seat, room: net.room, color: p.color, name: p.name, host: P.hostId === p.id, v: "3.0.0" });
     save();
     log("join", { seat: p.seat, isNew, n: phones().length, cap: p.cap, v: p.ver });
     emit2("join", p, { isNew, back });
@@ -7730,7 +7730,7 @@
     p.face = clamp(m.f | 0, 0, 7);
     p.color = freeColor(clamp(m.c | 0, 0, 7), p);
     if (!quiet) {
-      send(p, { t: "wel", seat: p.seat, room: net.room, color: p.color, name: p.name, host: P.hostId === p.id, v: "2.2.0" });
+      send(p, { t: "wel", seat: p.seat, room: net.room, color: p.color, name: p.name, host: P.hostId === p.id, v: "3.0.0" });
       save();
       emit2("change", "profile");
     }
@@ -8074,6 +8074,9 @@
       if (sub) textFit(g2, sub(p), x + 88, y + 54, w - 190, 22, rgba(CREAM, 0.55), "left", 500);
       text(g2, String(val(p)), x + w - 28, y + 41, 42, p.connected === false ? rgba(CREAM, 0.4) : CREAM, "right", 700);
     });
+  }
+  function rank(list, score, label, lowIsBest) {
+    return list.slice().sort((a, b) => lowIsBest ? score(a) - score(b) : score(b) - score(a)).map((p) => ({ p, label: label ? label(p) : String(score(p)) }));
   }
   function banner(g2, s, y, size, color, bg) {
     const w = Math.min(W - 200, s.length * size * 0.56 + 120);
@@ -9806,6 +9809,21 @@
     });
     return segs;
   }
+  var can3d = () => {
+    try {
+      if (/[?&]kart=2d/.test(location.search) || /Web0S|webOS|SmartTV|SMART-TV|Tizen|NetCast/i.test(navigator.userAgent)) return false;
+      return !!document.createElement("canvas").getContext("webgl2");
+    } catch (e) {
+      return false;
+    }
+  };
+  if (typeof document !== "undefined" && can3d()) {
+    const s3 = document.createElement("script");
+    s3.src = "kart3d.js?b=mxgfusn1";
+    s3.async = true;
+    document.head.appendChild(s3);
+  }
+  var HBX = { W, H, text, textFit, outlineText, fillRR, circle, ring, beanBadge, makeBots, pcolor, makeEngine, itemIcon, ITEMS };
   var Race = class {
     constructor(api) {
       this.api = api;
@@ -10512,12 +10530,12 @@
   var kart_default = {
     id: "kart",
     name: "Turbo Circuit",
-    blurb: "Kart racing for up to four on a split screen. Drift through corners for a boost and grab item boxes.",
+    blurb: "Kart racing for up to four on a split screen, in full 3D on a PC. Drift for boosts, hit the pads, grab item boxes.",
     min: 1,
     max: 4,
     kind: "race",
     onDrop: "continue",
-    options: [{ id: "track", name: "Track", choices: THEMES.map((th) => th.name) }, { id: "cpu", name: "Computer karts", choices: ["Easy", "Normal", "Fast"], def: 1 }],
+    options: [{ id: "track", name: "Track", choices: THEMES.map((th) => th.name) }, { id: "cpu", name: "Computer karts", choices: ["Easy", "Normal", "Fast"], def: 1 }, { id: "look", name: "Look", choices: ["3D where it can", "Classic"] }],
     howto: [["tilt", "Hold the phone sideways and tilt to steer. It accelerates by itself."], ["hold", "Hold DRIFT in a corner, let go for a boost"], ["tap", "ITEM uses what you picked up from a box"]],
     cover(g2, w, h, t) {
       const th = THEMES[0];
@@ -10535,7 +10553,16 @@
       g2.drawImage(kartImg(1, -1), w * 0.14 + b, h * 0.36, kw * 0.78, kw * 0.78 * KART_H / KART_W);
       g2.drawImage(kartImg(0, 1), w * 0.5 - b, h * 0.44, kw, kw * KART_H / KART_W);
     },
-    create: (api) => new Race(api)
+    create: (api) => {
+      if (window.HBK3D && !(api.opt && api.opt.look === 1)) {
+        try {
+          return window.HBK3D.create(api, HBX);
+        } catch (e) {
+          if (window.hbLog) window.hbLog("k3d_fail", { msg: String(e && e.message).slice(0, 200) }, "k3d");
+        }
+      }
+      return new Race(api);
+    }
   };
 
   // src/screen/games/bowling.js
@@ -13095,8 +13122,367 @@
     create: (api) => new Coins(api)
   };
 
+  // src/screen/games/words.js
+  var MODES = {
+    punch: { name: "Punchline", min: 3, c1: "#ff5d73", c2: "#6a1b9a", sym: "HA!" },
+    fib: { name: "Fib Factory", min: 2, c1: "#19b38a", c2: "#0b4f6c", sym: "?!" },
+    quiz: { name: "Quiz Rush", min: 1, c1: "#3b6fd9", c2: "#1b1464", sym: "ABC" },
+    likely: { name: "Most Likely", min: 3, c1: "#ff9f1c", c2: "#c2185b", sym: "YOU" }
+  };
+  var PUNCH = ["The worst thing to say on a first date", "A terrible name for a perfume", "What the dog is really thinking when you leave the house", "The worst thing to hear from your dentist", "A rejected flavor of ice cream", "The real reason the dinosaurs died out", "Something you should never say at a funeral", "The most useless superpower", "A bad thing to shout in a crowded elevator", "What grandma is secretly hiding in her handbag", "The worst thing to find in your burrito", "A terrible slogan for a toilet paper brand", "What aliens will find weirdest about humans", "The worst excuse for being late to work", "Something you do not want to hear from your pilot", "A bad name for a retirement home", "The title of the most boring movie ever made", "What your butt would say if it could talk", "The worst thing to bring to a potluck", "A sign that your babysitter is a bit sketchy", "The least impressive world record", "What they really put in hot dogs", "A terrible theme for a kid's birthday party", "The worst thing to yell during a wedding", "A new and awful Olympic sport", "What the Tooth Fairy does with all those teeth", "The worst advice a doctor could give", "The only thing that could make a fart worse", "A bad time to burst into song", "The worst name for a pet goldfish", "Something you should never search for at work", "A rejected name for a boy band", "The worst thing to say to a police officer", "Why the chicken really crossed the road", "A terrible thing to put on a pizza", "The secret to a long and miserable marriage", "What Santa does for the other 364 days", "The worst thing to whisper in someone's ear", "A product nobody asked for: the electric _____", "The grossest thing in the school cafeteria", "What is really at the bottom of the ocean", "The dumbest reason to call an ambulance", "A rude thing to carve into a pumpkin", "The least scary monster in the world", "What your phone says about you behind your back", "The worst job for someone who never stops farting", "The first rule of Nap Club", "A bad thing to say when you meet your partner's parents", "What is actually in the teachers' lounge", "The worst tattoo to get on your forehead", "A smell that should be a candle but is not", "The real reason your uncle is not allowed back at the zoo", "The worst thing to hear in a public bathroom", "A terrible name for a baby", "What cats would do if they had thumbs", "The worst prize on a game show"];
+  var FINAL = ["Sum up everyone in this room in a few words", "The title of this group's reality TV show", "The worst team name for the people in this room", "What tonight will be remembered for", "A warning label this group should come with"];
+  var FIBS = [["A group of flamingos is called a _____.", "flamboyance"], ["The dot over a lowercase i is called a _____.", "tittle"], ["In Switzerland it is against the law to own just one _____.", "guinea pig"], ["A baby puffin is called a _____.", "puffling"], ["Scotland's national animal is the _____.", "unicorn"], ["The plastic tip of a shoelace is called an _____.", "aglet"], ["Wombat poop is shaped like a _____.", "cube"], ["Bubble wrap was first sold as _____.", "wallpaper"], ["The first thing ever sold on eBay was a broken _____.", "laser pointer"], ["The man who designed the Pringles can had his ashes buried in a _____.", "pringles can"], ["An octopus has three _____.", "hearts"], ["Sea otters hold _____ while they sleep so they do not drift apart.", "hands"], ["Bananas are very slightly _____.", "radioactive"], ["A shrimp's heart is in its _____.", "head"], ["A group of owls is called a _____.", "parliament"], ["The # symbol is officially called an _____.", "octothorpe"], ["Before orange ones took over, most carrots were _____.", "purple"], ["The smell of rain on dry ground is called _____.", "petrichor"], ["The king of hearts is the only king in the deck without a _____.", "mustache"], ["Astronauts say space smells like seared _____.", "steak"], ['In 1932 the Australian army lost a "war" against _____.', "emus"], ["A snail can sleep for up to three _____.", "years"], ["A group of crows is called a _____.", "murder"]];
+  var QUIZ = [["Which is the largest planet in our solar system?", "Jupiter", "Saturn", "Neptune", "Earth"], ["How many legs does a spider have?", "8", "6", "10", "12"], ["What is the capital of Australia?", "Canberra", "Sydney", "Melbourne", "Perth"], ["What is the chemical symbol for gold?", "Au", "Ag", "Go", "Gd"], ["Which is the fastest land animal?", "Cheetah", "Lion", "Greyhound", "Zebra"], ["Which is the largest ocean?", "Pacific", "Atlantic", "Indian", "Arctic"], ["In what year did people first land on the Moon?", "1969", "1965", "1972", "1959"], ["What is the hardest natural substance?", "Diamond", "Granite", "Quartz", "Iron"], ["How many strings does a standard guitar have?", "6", "4", "5", "7"], ["Which country gave the Statue of Liberty to the USA?", "France", "Britain", "Spain", "Italy"], ["What is the smallest prime number?", "2", "1", "0", "3"], ["Which planet is known as the Red Planet?", "Mars", "Venus", "Mercury", "Jupiter"], ["What is the tallest mountain above sea level?", "Everest", "K2", "Kilimanjaro", "Denali"], ["How many bones are in the adult human body?", "206", "186", "226", "306"], ["What gas do plants take in from the air?", "Carbon dioxide", "Oxygen", "Nitrogen", "Helium"], ["What is the currency of Japan?", "Yen", "Won", "Yuan", "Ringgit"], ["Who painted the Mona Lisa?", "Leonardo da Vinci", "Michelangelo", "Raphael", "Picasso"], ["How many minutes are in a full day?", "1,440", "1,240", "1,640", "960"], ["What is the largest animal alive today?", "Blue whale", "African elephant", "Giraffe", "Orca"], ["Which instrument has 88 keys?", "Piano", "Organ", "Accordion", "Harp"], ["At what temperature does water freeze in Fahrenheit?", "32", "0", "100", "212"], ["How many sides does a hexagon have?", "6", "5", "7", "8"], ["What is the main ingredient in guacamole?", "Avocado", "Peas", "Lime", "Cucumber"], ["How many colors are in a rainbow?", "7", "5", "6", "8"], ["What is the square root of 144?", "12", "14", "11", "16"], ["Which is the largest hot desert in the world?", "Sahara", "Gobi", "Kalahari", "Mojave"], ["In which sport do you slam dunk?", "Basketball", "Volleyball", "Tennis", "Handball"], ["What is the capital of Canada?", "Ottawa", "Toronto", "Vancouver", "Montreal"], ["Which metal is liquid at room temperature?", "Mercury", "Lead", "Tin", "Zinc"], ["How many continents are there?", "7", "5", "6", "8"], ["Which bird can fly backwards?", "Hummingbird", "Swift", "Kingfisher", "Sparrow"], ["Who wrote Romeo and Juliet?", "William Shakespeare", "Charles Dickens", "Jane Austen", "Geoffrey Chaucer"], ["Which is the smallest planet in our solar system?", "Mercury", "Mars", "Venus", "Neptune"], ["How many players does a soccer team have on the field?", "11", "9", "10", "12"], ["Which planet has the biggest rings?", "Saturn", "Uranus", "Jupiter", "Mars"], ["How many hearts does an octopus have?", "3", "1", "2", "8"], ["What do bees make?", "Honey", "Syrup", "Wax paper", "Jam"], ["Which shape has three sides?", "Triangle", "Square", "Pentagon", "Circle"]];
+  var LIKELY = ["laugh at their own joke before finishing it", "get lost in their own town", "eat food that fell on the floor", "fall asleep at a party", "send a text to the wrong person", "trip over nothing at all", "cry at a cartoon", "survive a zombie apocalypse", "go first in a horror movie", "forget their own birthday", "talk their way out of a speeding ticket", "blame a fart on the dog", "become famous for something stupid", "spend all their money in one day", "get banned from an all-you-can-eat buffet", "argue with a robot vacuum", "wear the same socks three days in a row", "start dancing when there is no music", "lose their phone while holding it", "join a cult by accident", "eat the last slice and deny it", "be late to their own wedding", "win a hot dog eating contest", "get stuck in a child's swing", "pee in the pool", "laugh at the worst possible moment", "take a selfie during an emergency", 'reply "you too" when the waiter says enjoy your meal', "get into a fight with a goose", "still be in their pajamas at 3 in the afternoon"];
+  var Words = class {
+    constructor(api, mode) {
+      this.api = api;
+      this.mode = mode;
+      this.M = MODES[mode];
+      this.ps = api.players.filter((p) => !p.local);
+      this.ps.forEach((p) => {
+        p.w = { pts: 0, add: 0 };
+      });
+      this.t = 0;
+      this.k = 0;
+      this.q = [];
+      this.ans = {};
+      this.ph = { type: "msg", title: this.M.name, sub: "Phones at the ready" };
+      if (this.ps.length < this.M.min) this.q.push(() => this.msg("This game needs " + this.M.min + " phones", "Join with more phones from the home screen, then start it again.", 7));
+      else this["plan_" + mode]();
+      this.q.push(() => api.end(this.ps.length ? rank(this.ps, (p) => p.w.pts, (p) => p.w.pts + " points") : api.players.map((p) => ({ p, label: "Needs phones" })), this.M.name + " results"));
+    }
+    start() {
+      this.next();
+    }
+    next() {
+      const f = this.q.shift();
+      if (f) f();
+    }
+    set(ph) {
+      this.ph = ph;
+      ph.max = ph.t;
+      this.k++;
+      this.api.layout();
+    }
+    msg(title, sub, secs) {
+      this.set({ type: "msg", title, sub, t: secs });
+    }
+    scores(secs, label) {
+      this.set({ type: "scores", t: secs, label: label || "Scores" });
+    }
+    update(dt) {
+      this.t += dt;
+      const ph = this.ph;
+      if (ph.t == null) return;
+      ph.t -= dt;
+      if (ph.t <= 0 && !ph.over) {
+        ph.over = true;
+        if (ph.end) ph.end();
+        else this.next();
+      }
+    }
+    // everyone types: jobs maps a player id to the prompts they must answer; answers land in this.ans[key][id]
+    write(jobs, secs, label, show) {
+      this.set({ type: "write", t: secs, jobs, label, show });
+    }
+    // everyone picks: opts are { text, by, truth }, voters choose from the ones they did not write
+    vote(cfg) {
+      const ph = Object.assign({ type: "vote", t: cfg.secs || 18, votes: {}, at: {}, map: {} }, cfg);
+      ph.voters.forEach((p) => {
+        const m = [];
+        ph.opts.forEach((o, i) => {
+          if (cfg.own || o.by !== p && !(o.also && o.also.indexOf(p) >= 0)) m.push(i);
+        });
+        if (m.length) ph.map[p.id] = m;
+      });
+      ph.end = () => {
+        ph.type = "reveal";
+        ph.over = false;
+        ph.t = ph.max = cfg.show || 5.5;
+        ph.end = null;
+        ph.opts.forEach((o, i) => {
+          o.votes = this.ps.filter((p) => ph.votes[p.id] === i);
+          o.pts = 0;
+        });
+        this.ps.forEach((p) => {
+          p.w.add = 0;
+        });
+        cfg.score(ph);
+        this.ps.forEach((p) => {
+          p.w.pts += p.w.add;
+        });
+        this.k++;
+        this.api.layout();
+        this.api.sfx.coin();
+      };
+      this.set(ph);
+      if (!Object.keys(ph.map).length) ph.t = 0.5;
+    }
+    layout(p) {
+      const ph = this.ph, T = this.M.name, note = (s) => ({ l: "note", o: { title: T, text: s, k: this.k } });
+      if (!p.w) return note("This one is played on phones. Watch the TV.");
+      if (ph.type === "write") {
+        const j = (ph.jobs[p.id] || [])[0];
+        return j ? { l: "write", o: { title: T, prompt: j.text, k: this.k + ":" + j.key, r: j.r | 0, max: 60, ph: j.ph || "Type your answer" } } : note("Answer sent. Watch the TV.");
+      }
+      if (ph.type === "vote") {
+        const mine = ph.map[p.id];
+        return mine && ph.votes[p.id] == null ? { l: "pick", o: { title: T, prompt: ph.ask || ph.prompt, opts: mine.map((i) => ph.opts[i].text), k: this.k } } : note(mine ? "Vote sent. Watch the TV." : "Your answer is up. Watch the TV.");
+      }
+      return note(ph.type === "reveal" && p.w.add ? "+" + p.w.add + " points" : "Watch the TV");
+    }
+    input(p, m) {
+      const ph = this.ph;
+      if (!p.w) return;
+      if (ph.type === "write" && m.t === "w") {
+        const list = ph.jobs[p.id], j = list && list[0];
+        if (!j || m.k !== this.k + ":" + j.key) return;
+        const v = String(m.v || "").replace(/\s+/g, " ").trim().slice(0, 60);
+        if (!v) return;
+        if (j.bad && j.bad(v)) {
+          j.r = (j.r | 0) + 1;
+          this.api.tell(p, "That is the real answer. Make up a fake one.");
+          this.api.layout(p);
+          return;
+        }
+        (this.ans[j.key] || (this.ans[j.key] = {}))[p.id] = v;
+        list.shift();
+        this.api.sfx.ok();
+        this.api.layout(p);
+        if (this.ps.every((q2) => !(ph.jobs[q2.id] || []).length)) ph.t = Math.min(ph.t, 0.8);
+      } else if (ph.type === "vote" && m.t === "q") {
+        const mine = ph.map[p.id];
+        if (!mine || ph.votes[p.id] != null || m.k !== this.k || mine[m.i] == null) return;
+        ph.votes[p.id] = mine[m.i];
+        ph.at[p.id] = ph.max - ph.t;
+        this.api.sfx.move();
+        this.api.layout(p);
+        if (Object.keys(ph.map).every((id) => ph.votes[id] != null)) ph.t = Math.min(ph.t, 0.6);
+      }
+    }
+    plan_punch() {
+      const n = this.ps.length, rounds = (this.api.opt || {}).len === 1 ? 1 : 2, pool = shuffle(PUNCH.slice());
+      for (let r = 1; r <= rounds; r++) {
+        const order = shuffle(this.ps.slice()), keys = order.map((_, j) => "r" + r + "p" + j), texts = keys.map(() => pool.pop());
+        this.q.push(() => {
+          const jobs = {};
+          order.forEach((p, j) => {
+            const b = (j + n - 1) % n;
+            jobs[p.id] = [{ text: texts[j], key: keys[j] }, { text: texts[b], key: keys[b] }];
+          });
+          this.write(jobs, 85, "Round " + r + " of " + rounds, "Two prompts are on your phone. Make the room laugh.");
+        });
+        keys.forEach((key, j) => this.q.push(() => {
+          const a = order[j], b = order[(j + 1) % n], A = this.ans[key] || {}, opts = shuffle([a, b].map((p) => ({ text: A[p.id] || "(no answer)", by: p, blank: !A[p.id] }))), dud = opts[0].blank || opts[1].blank;
+          this.vote({ prompt: texts[j], opts, voters: dud ? [] : this.ps.filter((p) => p !== a && p !== b), label: "Round " + r + ": prompt " + (j + 1) + " of " + n, secs: 20, score: (ph) => {
+            const tot = ph.opts[0].votes.length + ph.opts[1].votes.length;
+            ph.opts.forEach((o, i) => {
+              const other = ph.opts[1 - i];
+              if (o.blank) return;
+              o.pts = (other.blank ? Math.max(1, n - 2) : o.votes.length) * 100 * r;
+              if (!other.blank && tot > 1 && o.votes.length === tot) {
+                o.pts += 100 * r;
+                o.tag = "Clean sweep";
+              }
+              o.by.w.add += o.pts;
+            });
+          } });
+        }));
+        this.q.push(() => this.scores(5.5, r < rounds ? "After round " + r : "Before the final"));
+      }
+      const fin = shuffle(FINAL.slice())[0];
+      this.q.push(() => {
+        const jobs = {};
+        this.ps.forEach((p) => {
+          jobs[p.id] = [{ text: fin, key: "final" }];
+        });
+        this.write(jobs, 60, "The final", fin);
+      });
+      this.q.push(() => {
+        const A = this.ans.final || {}, opts = shuffle(this.ps.filter((p) => A[p.id]).map((p) => ({ text: A[p.id], by: p })));
+        if (opts.length < 2) return this.next();
+        this.vote({ prompt: fin, opts, voters: this.ps, label: "The final: vote for your favorite", secs: 25, show: 7.5, score: (ph) => ph.opts.forEach((o) => {
+          o.pts = o.votes.length * 300;
+          o.by.w.add += o.pts;
+        }) });
+      });
+    }
+    plan_fib() {
+      const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+      shuffle(FIBS.slice()).slice(0, 5).forEach((f, r) => {
+        const key = "f" + r, lab = "Question " + (r + 1) + " of 5";
+        this.q.push(() => {
+          const jobs = {};
+          this.ps.forEach((p) => {
+            jobs[p.id] = [{ text: f[0], key, ph: "Write a convincing lie", bad: (v) => norm(v) === norm(f[1]) }];
+          });
+          this.write(jobs, 50, lab, f[0]);
+        });
+        this.q.push(() => {
+          const A = this.ans[key] || {}, seen = {}, opts = [{ text: f[1].toUpperCase(), truth: true }];
+          this.ps.forEach((p) => {
+            const v = A[p.id];
+            if (!v) return;
+            const kk = norm(v);
+            if (seen[kk]) seen[kk].also.push(p);
+            else opts.push(seen[kk] = { text: v.toUpperCase(), by: p, also: [] });
+          });
+          this.vote({ prompt: f[0], ask: "Which one is true?", opts: shuffle(opts), voters: this.ps, label: lab + ": find the truth", secs: 22, show: 7.5, score: (ph) => ph.opts.forEach((o) => {
+            if (o.truth) o.votes.forEach((p) => {
+              p.w.add += 200;
+            });
+            else {
+              o.pts = o.votes.length * 100;
+              [o.by].concat(o.also).forEach((p) => {
+                p.w.add += o.pts;
+              });
+            }
+          }) });
+        });
+      });
+      this.q.push(() => this.scores(5));
+    }
+    plan_quiz() {
+      shuffle(QUIZ.slice()).slice(0, 8).forEach((qz, r) => this.q.push(() => {
+        this.vote({ prompt: qz[0], opts: shuffle(qz.slice(1).map((s, i) => ({ text: s, truth: i === 0 }))), voters: this.ps, own: true, label: "Question " + (r + 1) + " of 8", secs: 14, show: 4.5, score: (ph) => {
+          ph.opts.filter((x) => x.truth)[0].votes.forEach((p) => {
+            p.w.add += 100 + Math.round(100 * clamp(1 - ph.at[p.id] / 14, 0, 1));
+          });
+        } });
+      }));
+      this.q.push(() => this.scores(5));
+    }
+    plan_likely() {
+      shuffle(LIKELY.slice()).slice(0, 8).forEach((s, r) => this.q.push(() => {
+        this.vote({ prompt: "Who is most likely to " + s + "?", opts: this.ps.map((p) => ({ text: p.name, who: p })), voters: this.ps, own: true, label: "Round " + (r + 1) + " of 8", secs: 16, show: 5.5, score: (ph) => {
+          const top = Math.max.apply(null, ph.opts.map((o) => o.votes.length));
+          ph.opts.forEach((o) => {
+            if (top > 0 && o.votes.length === top) {
+              o.win = true;
+              o.tag = "The room has spoken";
+              o.votes.forEach((p) => {
+                p.w.add += 100;
+              });
+            }
+          });
+        } });
+      }));
+      this.q.push(() => this.scores(5));
+    }
+    card(g2, s, y, h, size) {
+      fillRR(g2, 170, y + 10, W - 340, h, 40, "rgba(12,10,34,0.35)");
+      fillRR(g2, 170, y, W - 340, h, 40, CREAM);
+      const lines = Math.max(1, Math.ceil(textW(g2, s, size, 700) / (W - 480)));
+      wrapText(g2, s, W / 2, y + h / 2 - (lines - 1) * size * 0.6 + 2, W - 440, size, size * 1.2, INK, "center", 700);
+    }
+    draw(g2) {
+      const ph = this.ph, M = this.M, t = this.t;
+      g2.drawImage(stageBg("wd" + this.mode, M.c1, M.c2), 0, 0, W, H);
+      for (let i = 0; i < 12; i++) circle(g2, (i * 173 + t * 20 * (1 + i % 3)) % (W + 240) - 120, i * 211 % H + Math.sin(t * 0.7 + i) * 30, 40 + i % 4 * 26, "rgba(255,255,255,0.05)");
+      const tw = textW(g2, M.name, 40, 700);
+      fillRR(g2, 60, 36, tw + 64, 76, 38, "rgba(12,10,34,0.62)");
+      text(g2, M.name, 92, 76, 40, SUN, "left", 700);
+      if (ph.label) text(g2, ph.label, W - 80, 76, 34, CREAM, "right", 700);
+      if (ph.max > 1 && (ph.type === "write" || ph.type === "vote")) {
+        fillRR(g2, 60, 1036, W - 120, 16, 8, "rgba(12,10,34,0.5)");
+        fillRR(g2, 60, 1036, Math.max(16, (W - 120) * clamp(ph.t / ph.max, 0, 1)), 16, 8, ph.t < 6 ? "#ff5d73" : SUN);
+      }
+      if (ph.type === "msg") {
+        text(g2, ph.title, W / 2, 460, 96, CREAM, "center", 700);
+        if (ph.sub) wrapText(g2, ph.sub, W / 2, 580, 1300, 40, 52, "rgba(255,247,230,0.85)", "center", 500);
+      } else if (ph.type === "write") {
+        this.card(g2, ph.show, 180, 260, 54);
+        const n = this.ps.length, sp = Math.min(230, 1560 / n), x0 = W / 2 - (n - 1) * sp / 2;
+        this.ps.forEach((p, i) => {
+          const done = !(ph.jobs[p.id] || []).length, x = x0 + i * sp;
+          drawBean(g2, x, 800 - (done ? Math.abs(Math.sin(t * 4 + i)) * 28 : 0), 170, pcolor(p), p.face, { mood: done ? "happy" : void 0 });
+          textFit(g2, p.name, x, 846, sp - 24, 30, CREAM, "center", 700);
+          fillRR(g2, x - 76, 878, 152, 46, 23, done ? "#19b38a" : "rgba(12,10,34,0.55)");
+          text(g2, done ? "Done" : p.connected === false ? "Away" : "Writing" + "...".slice(0, 1 + Math.floor(t * 2 + i) % 3), x, 902, 24, CREAM, "center", 700);
+        });
+      } else if (ph.type === "vote" || ph.type === "reveal") {
+        const rev = ph.type === "reveal", n = ph.opts.length, cols = n <= 6 ? 2 : 3, rows = Math.ceil(n / cols), cw = (W - 200 - (cols - 1) * 24) / cols, chh = Math.min(300, (620 - (rows - 1) * 20) / rows), top = 390;
+        this.card(g2, ph.prompt, 130, 200, 46);
+        if (!rev) {
+          const need = Object.keys(ph.map).length, got = Object.keys(ph.votes).length;
+          if (need) text(g2, "Vote on your phone: " + got + " of " + need + " in", W / 2, 362, 28, "rgba(255,247,230,0.85)", "center", 700);
+        }
+        let best = 0;
+        if (rev) ph.opts.forEach((o) => {
+          best = Math.max(best, o.pts);
+        });
+        ph.opts.forEach((o, i) => {
+          const cx = 100 + i % cols * (cw + 24), cy = top + Math.floor(i / cols) * (chh + 20), good = rev && o.truth, win = rev && (good || o.win || best > 0 && o.pts === best), fs = chh > 210 ? 44 : chh > 150 ? 36 : 28;
+          fillRR(g2, cx, cy + 8, cw, chh, 30, "rgba(12,10,34,0.3)");
+          fillRR(g2, cx, cy, cw, chh, 30, rev && this.mode === "quiz" && !good ? "rgba(255,247,230,0.5)" : CREAM);
+          if (win) strokeRR(g2, cx, cy, cw, chh, 30, good ? "#19b38a" : SUN, 10);
+          if (o.who) beanBadge(g2, cx + 70, cy + chh / 2 - (rev ? 20 : 0), Math.min(44, chh * 0.3), o.who);
+          wrapText(g2, o.text, cx + cw / 2 + (o.who ? 30 : 0), cy + (rev ? chh * 0.36 : chh / 2), cw - (o.who ? 220 : 70), fs, fs * 1.18, INK, "center", 700);
+          if (rev) {
+            const fy = cy + chh - 38;
+            let x = cx + 28;
+            if (good) {
+              fillRR(g2, x, fy - 22, 150, 44, 22, "#19b38a");
+              text(g2, "The truth", x + 75, fy + 1, 24, "#ffffff", "center", 700);
+              x += 166;
+            }
+            if (o.by) {
+              beanBadge(g2, x + 20, fy, 20, o.by);
+              textFit(g2, o.by.name + (o.also && o.also.length ? " +" + o.also.length : ""), x + 50, fy + 1, cw * 0.3, 26, INK, "left", 700);
+            }
+            const px2 = cx + cw - 28 - (o.pts ? textW(g2, "+" + o.pts, 34, 700) + 18 : 0);
+            o.votes.forEach((p, j) => beanBadge(g2, px2 - 20 - j * 44, fy, 19, p));
+            if (o.pts) text(g2, "+" + o.pts, cx + cw - 28, fy + 1, 34, "#c2185b", "right", 700);
+            if (o.tag) {
+              fillRR(g2, cx + cw - 270, cy - 22, 250, 44, 22, SUN);
+              text(g2, o.tag, cx + cw - 145, cy + 1, 22, INK, "center", 700);
+            }
+          }
+        });
+      } else if (ph.type === "scores") {
+        const list = this.ps.slice().sort((a, b) => b.w.pts - a.w.pts), mx = Math.max(1, list[0].w.pts), rh = Math.min(100, 760 / list.length), bh2 = rh - 16;
+        text(g2, ph.label, W / 2, 190, 68, CREAM, "center", 700);
+        list.forEach((p, i) => {
+          const y = 280 + i * rh;
+          beanBadge(g2, 420, y + bh2 / 2, bh2 * 0.46, p);
+          textFit(g2, p.name, 470, y + bh2 / 2 + 1, 300, 36, CREAM, "left", 700);
+          fillRR(g2, 790, y, 760, bh2, bh2 / 2, "rgba(12,10,34,0.5)");
+          fillRR(g2, 790, y, Math.max(bh2, 760 * p.w.pts / mx * clamp((ph.max - ph.t) * 1.5, 0, 1)), bh2, bh2 / 2, pcolor(p));
+          text(g2, String(p.w.pts), 1590, y + bh2 / 2 + 1, 38, CREAM, "left", 700);
+        });
+      }
+    }
+  };
+  function cover(g2, w, h, t, mode) {
+    const M = MODES[mode];
+    g2.fillStyle = M.c1;
+    g2.fillRect(0, 0, w, h);
+    g2.fillStyle = M.c2;
+    g2.globalAlpha = 0.55;
+    g2.fillRect(0, h * 0.5, w, h * 0.5);
+    g2.globalAlpha = 1;
+    const bw2 = w * 0.46, bh2 = h * 0.42, bx = w * 0.5 - bw2 / 2, by = h * 0.1 + Math.sin(t * 2.2) * h * 0.02;
+    fillRR(g2, bx, by, bw2, bh2, h * 0.09, CREAM);
+    g2.fillStyle = CREAM;
+    g2.beginPath();
+    g2.moveTo(bx + bw2 * 0.3, by + bh2 - 2);
+    g2.lineTo(bx + bw2 * 0.22, by + bh2 + h * 0.11);
+    g2.lineTo(bx + bw2 * 0.48, by + bh2 - 2);
+    g2.fill();
+    textFit(g2, M.sym, w / 2, by + bh2 / 2 + 2, bw2 - 30, h * 0.26, M.c2, "center", 700);
+    [[0.2, 0], [0.8, 3]].forEach((q2, i) => drawBean(g2, w * q2[0], h * 0.98 - Math.abs(Math.sin(t * 3 + i * 2)) * h * 0.05, h * 0.42, COLORS[(q2[1] + mode.length) % 8], i + 2, { mood: i ? "happy" : void 0 }));
+  }
+  var def = (id, mode, blurb, howto, options) => ({ id, name: MODES[mode].name, blurb, min: MODES[mode].min, max: 8, kind: "word", howto, options, cover: (g2, w, h, t) => cover(g2, w, h, t, mode), create: (api) => new Words(api, mode) });
+  var words_default = [
+    def("punch", "punch", "Everyone answers silly prompts on their phone, then the room votes for the funniest. Needs 3 or more phones.", [["tap", "Type a funny answer to each prompt on your phone"], ["tap", "Two answers go head to head and everyone else votes"], ["tap", "Win the vote for points. Sweep it for a bonus."]], [{ id: "len", name: "Length", choices: ["Two rounds and a final", "One round and a final"] }]),
+    def("fib", "fib", "A weird fact with a blank. Write a lie that sounds true, then find the real answer among the fakes.", [["tap", "Type a fake answer that could fool people"], ["tap", "Then pick the answer you think is real"], ["tap", "Points for finding the truth and for every player you fool"]]),
+    def("quiz", "quiz", "Eight quick questions with four answers each. Faster right answers score more.", [["tap", "Tap the right answer on your phone"], ["tap", "The faster you are, the more it scores"]]),
+    def("likely", "likely", "Who in the room is most likely to do it? Vote for a player and score when you agree with the room.", [["tap", "Tap the player who fits best"], ["tap", "Score when you vote with the most popular pick"]])
+  ];
+
   // src/screen/games/index.js
-  var GAMES = [kart_default, bowling_default, tennis_default, golf_default, boxing_default, sumo_default, paint_default, coins_default, flap_default, tug_default, trail_default, target_default, dash_default, quickdraw_default, copycat_default];
+  var GAMES = [kart_default].concat(words_default, [bowling_default, tennis_default, golf_default, boxing_default, sumo_default, paint_default, coins_default, flap_default, tug_default, trail_default, target_default, dash_default, quickdraw_default, copycat_default]);
   var PARTY = {
     id: "party",
     name: "Party Mode",
@@ -13237,14 +13623,14 @@
       else if (p.away) text(g2, "away", x + w - 80, ry + 2, 22, rgba(CREAM, 0.5), "right", 500);
     });
   }
-  function coverSprite(def, w, h) {
-    return sprite("cover:" + def.id + ":" + w, w, h, (k, cw, ch) => {
+  function coverSprite(def2, w, h) {
+    return sprite("cover:" + def2.id + ":" + w, w, h, (k, cw, ch) => {
       k.save();
-      def.cover(k, cw, ch, 0);
+      def2.cover(k, cw, ch, 0);
       k.restore();
     });
   }
-  var KIND = { race: "Racing", sport: "Sports", party: "Party game", mode: "Party mode" };
+  var KIND = { race: "Racing", sport: "Sports", party: "Party game", word: "Phone game", mode: "Party mode" };
   var playersLabel = (d) => d.min === d.max ? d.min + " players" : d.min + " to " + d.max + " players";
   var GX = 90;
   var GY2 = 150;
@@ -13256,7 +13642,7 @@
     return { x: GX + i % COLS * (CW + GAP), y: GY2 + Math.floor(i / COLS) * (CH + GAP) - (S3.railX || 0), w: CW, h: CH };
   }
   function drawHome(g2, S3) {
-    const t = S3.t, defs = S3.cards, f = S3.focus, def = defs[f];
+    const t = S3.t, defs = S3.cards, f = S3.focus, def2 = defs[f];
     drawBackdrop(g2, t);
     drawLogo(g2, 90, 44, 84);
     drawTicket(g2, 1390, 36, 440, 200);
@@ -13300,17 +13686,17 @@
     tile(f);
     g2.restore();
     panel(g2, GX, 908, 1246, 106, 28, PLUM);
-    textFit(g2, def.name, GX + 32, 946, 520, 40, CREAM, "left", 700);
-    let cx = GX + 32 + Math.min(520, textW(g2, def.name, 40, 700)) + 22;
+    textFit(g2, def2.name, GX + 32, 946, 520, 40, CREAM, "left", 700);
+    let cx = GX + 32 + Math.min(520, textW(g2, def2.name, 40, 700)) + 22;
     const chip = (label, bg, fg) => {
       const w = textW(g2, label, 24, 700) + 36;
       fillRR(g2, cx, 924, w, 44, 22, bg);
       text(g2, label, cx + w / 2, 947, 24, fg, "center", 700);
       cx += w + 12;
     };
-    chip(KIND[def.kind] || "Game", SUN, INK);
-    chip(playersLabel(def), "rgba(12,10,34,0.72)", CREAM);
-    textFit(g2, def.blurb, GX + 32, 990, 1180, 26, rgba(CREAM, 0.82), "left", 500);
+    chip(KIND[def2.kind] || "Game", SUN, INK);
+    chip(playersLabel(def2), "rgba(12,10,34,0.72)", CREAM);
+    textFit(g2, def2.blurb, GX + 32, 990, 1180, 26, rgba(CREAM, 0.82), "left", 500);
     panel(g2, 1390, 782, 440, 196, 30, PLUM);
     const h0 = host();
     const who = h0 && h0.connected ? h0.name + " is picking" : "Pick a game";
@@ -13321,7 +13707,7 @@
   function drawFooter(g2, S3) {
     if (audioLocked()) text(g2, "Sound is off until someone presses a key on the TV remote or keyboard", 90, 1040, 24, rgba(CREAM, 0.5), "left", 500);
     else if (IS_PC) text(g2, "Keyboard: arrows move, Enter is OK, Esc is back. F11 leaves full screen, Alt+F4 closes Homebase.", 90, 1040, 22, rgba(CREAM, 0.45), "left", 500);
-    text(g2, "v2.2.0" + (S3.updateReady ? "  update ready" : ""), W - 90, 1040, 22, rgba(CREAM, 0.4), "right", 500);
+    text(g2, "v3.0.0" + (S3.updateReady ? "  update ready" : ""), W - 90, 1040, 22, rgba(CREAM, 0.4), "right", 500);
   }
   function ctrlIcon(g2, kind, x, y, s) {
     const ph = (rot) => {
@@ -13375,7 +13761,7 @@
     }
   }
   function drawIntro(g2, S3) {
-    const def = S3.def, t = S3.t;
+    const def2 = S3.def, t = S3.t;
     drawBackdrop(g2, t);
     const hx = 90, hy = 70, hw = 860, hh = 520;
     softShadow(g2, hx, hy, hw, hh, 0.4);
@@ -13384,19 +13770,19 @@
     g2.clip();
     g2.translate(hx, hy);
     g2.save();
-    def.cover(g2, hw, hh, t);
+    def2.cover(g2, hw, hh, t);
     g2.restore();
     g2.restore();
-    textFit(g2, def.name, 1010, 130, 820, 104, CREAM, "left", 700);
-    wrapText(g2, def.blurb, 1012, 206, 820, 30, 38, rgba(CREAM, 0.8), "left", 500);
-    (def.howto || []).slice(0, 4).forEach((hrow, i) => {
+    textFit(g2, def2.name, 1010, 130, 820, 104, CREAM, "left", 700);
+    wrapText(g2, def2.blurb, 1012, 206, 820, 30, 38, rgba(CREAM, 0.8), "left", 500);
+    (def2.howto || []).slice(0, 4).forEach((hrow, i) => {
       const y = 330 + i * 82;
       fillRR(g2, 1010, y - 34, 820, 68, 22, PLUM);
       ctrlIcon(g2, hrow[0], 1056, y, 62);
       textFit(g2, hrow[1], 1104, y + 2, 700, 31, CREAM, "left", 500);
     });
-    (def.options || []).forEach((o, i) => {
-      const y = 330 + Math.min(4, (def.howto || []).length) * 82 + 6 + i * 70, on2 = i === S3.optFocus && !S3.party, val = o.choices[(S3.opt[def.id] || {})[o.id] || 0];
+    (def2.options || []).forEach((o, i) => {
+      const y = 330 + Math.min(4, (def2.howto || []).length) * 82 + 6 + i * 70, on2 = i === S3.optFocus && !S3.party, val = o.choices[(S3.opt[def2.id] || {})[o.id] || 0];
       fillRR(g2, 1010, y - 30, 820, 60, 30, on2 ? SUN : LILAC);
       text(g2, o.name, 1040, y + 2, 28, on2 ? INK : rgba(CREAM, 0.8), "left", 700);
       text(g2, "\u25C0", 1380, y + 2, 26, on2 ? INK : rgba(CREAM, 0.5), "center", 700);
@@ -13409,7 +13795,7 @@
       drawBean(g2, x, 880 - bob, 180, COLORS[p.color], p.face, { crown: p.id === P.hostId, alpha: p.connected ? 1 : 0.4, blink: Math.sin(t * 1.1 + i * 3) > 0.98 ? 1 : 0 });
       textFit(g2, p.name, x, 916, spacing - 16, 30, CREAM, "center", 700);
     });
-    if (S3.watchers.length) text(g2, S3.watchers.length + " watching this one (it takes " + def.max + " players)", W / 2, 962, 26, rgba(CREAM, 0.6), "center", 500);
+    if (S3.watchers.length) text(g2, S3.watchers.length + " watching this one (it takes " + def2.max + " players)", W / 2, 962, 26, rgba(CREAM, 0.6), "center", 500);
     const msg = S3.party ? "Round " + (S3.party.i + 1) + " of " + S3.party.queue.length + " starts in " + Math.max(1, Math.ceil(S3.autoT)) : "Press OK to start. Back returns to the games.";
     if (!S3.toasts.length) pill(g2, msg, W / 2, 1024, 32, SUN, INK, 40);
   }
@@ -13685,6 +14071,7 @@
       case "k":
       case "p":
       case "q":
+      case "w":
         onInput(p, m);
         break;
       default:
@@ -13810,28 +14197,28 @@
       }
     }
   }
-  function pickPlayers(def) {
+  function pickPlayers(def2) {
     let list = phones();
     if (!list.length) list = [addLocal()];
     else removeLocal();
     list = list.slice().sort((a, b) => a.seat - b.seat);
-    S2.playing = list.slice(0, def.max);
-    S2.watchers = list.slice(def.max);
+    S2.playing = list.slice(0, def2.max);
+    S2.watchers = list.slice(def2.max);
   }
-  function openIntro(def) {
-    if (def.id === "party") {
+  function openIntro(def2) {
+    if (def2.id === "party") {
       startParty();
       return;
     }
-    S2.def = def;
-    pickPlayers(def);
+    S2.def = def2;
+    pickPlayers(def2);
     S2.view = "intro";
     S2.autoT = S2.party ? 6 : 0;
     S2.optFocus = 0;
-    if (!S2.opt[def.id]) {
-      S2.opt[def.id] = {};
-      (def.options || []).forEach((o) => {
-        S2.opt[def.id][o.id] = o.def || 0;
+    if (!S2.opt[def2.id]) {
+      S2.opt[def2.id] = {};
+      (def2.options || []).forEach((o) => {
+        S2.opt[def2.id][o.id] = o.def || 0;
       });
     }
     syncAll();
@@ -14201,7 +14588,7 @@
       x.onload = () => {
         try {
           const j = JSON.parse(x.responseText);
-          if (j.b && j.b !== "mxge27u2") {
+          if (j.b && j.b !== "mxgfusn1") {
             S2.updateReady = true;
             S2.newBuild = j.b;
           }
@@ -14220,7 +14607,7 @@
     startNet();
     playMusic("menu");
     const b = backing();
-    log("load", { w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio || 1, bw: b.bw, bh: b.bh, rtc: !!window.RTCPeerConnection, ac: !!(window.AudioContext || window.webkitAudioContext), build: "mxge27u2" });
+    log("load", { w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio || 1, bw: b.bw, bh: b.bh, rtc: !!window.RTCPeerConnection, ac: !!(window.AudioContext || window.webkitAudioContext), build: "mxgfusn1" });
     if (document.fonts && document.fonts.load) {
       try {
         document.fonts.load("700 30px Fredoka");

@@ -5384,6 +5384,63 @@
   }
   var esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   var LAYOUTS = {
+    // A line of text and nothing to press.
+    note(root, o) {
+      label(root, "title", 3, esc(o.title || ""));
+      const d = place(el("div", "", root, esc(o.text || "")), 8, 28, 84, 40);
+      d.style.cssText += ";position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:7vmin;color:#FFF7E6;line-height:1.25";
+      return null;
+    },
+    // Type a short answer and send it to the TV.
+    write(root, o, api2) {
+      label(root, "title", 3, esc(o.title || ""));
+      const q = place(el("div", "", root, esc(o.prompt || "")), 6, 10, 88, 26);
+      q.style.cssText += ";position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:5.4vmin;color:#FFF7E6;line-height:1.2;overflow:hidden";
+      const ta = place(el("textarea", "", root), 6, 38, 88, 22);
+      ta.maxLength = o.max || 60;
+      ta.placeholder = o.ph || "Type your answer";
+      ta.setAttribute("enterkeyhint", "send");
+      ta.style.cssText += ";position:absolute;box-sizing:border-box;border:4px solid var(--pc);border-radius:22px;background:#17153B;color:#FFF7E6;font:600 22px Fredoka,system-ui,sans-serif;padding:14px;resize:none;outline:none;user-select:text;-webkit-user-select:text;touch-action:manipulation";
+      let sent = false, b = null;
+      const go = () => {
+        const v = ta.value.replace(/\s+/g, " ").trim();
+        if (sent) return;
+        if (!v) {
+          api2.toast("Type something first");
+          return;
+        }
+        sent = true;
+        ta.disabled = true;
+        ta.blur();
+        b.innerHTML = "Sent";
+        api2.send({ t: "w", v, k: o.k });
+      };
+      b = btn(root, api2, { x: 6, y: 63, w: 88, h: 14, label: "Send", cls: "pri", fs: "7vmin", down: go });
+      ta.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          go();
+        }
+      });
+      return null;
+    },
+    // Pick one answer from a list.
+    pick(root, o, api2) {
+      label(root, "title", 3, esc(o.title || ""));
+      const q = place(el("div", "", root, esc(o.prompt || "")), 6, 9, 88, 17);
+      q.style.cssText += ";position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:4.6vmin;color:#FFF7E6;line-height:1.2;overflow:hidden";
+      const opts = o.opts || [], n = opts.length, step = Math.min(15, 68 / Math.max(1, n));
+      let done = false;
+      opts.forEach((s, i) => {
+        const b = btn(root, api2, { x: 6, y: 28 + i * step, w: 88, h: step - 1.6, label: esc(s), fs: n > 5 ? "4.2vmin" : "5vmin", down() {
+          if (done) return;
+          done = true;
+          b.classList.add("pri");
+          api2.send({ t: "q", i, k: o.k });
+        } });
+      });
+      return null;
+    },
     // Menu navigation: D-pad, OK, Back, Pause.
     nav(root, o, api2) {
       label(root, "title", 3, esc(o.title || "Homebase"));
@@ -6164,7 +6221,7 @@
     });
   }
   function hello() {
-    return { t: "hi", id: A.id, n: A.prof.n, c: A.prof.c, f: A.prof.f, v: "2.2.0", cap: { m: sens.ok, app: A.app } };
+    return { t: "hi", id: A.id, n: A.prof.n, c: A.prof.c, f: A.prof.f, v: "3.0.0", cap: { m: sens.ok, app: A.app } };
   }
   function setStatus(s) {
     A.status = s;
@@ -6390,7 +6447,7 @@
       A.room = "";
       showCode();
     });
-    el2("p", "ver", s, "Homebase Remote 2.2.0" + (sens.ok ? "  motion ok" : "  no motion"));
+    el2("p", "ver", s, "Homebase Remote 3.0.0" + (sens.ok ? "  motion ok" : "  no motion"));
     item("Close", close, "");
   }
   function tick() {
@@ -6431,7 +6488,7 @@
       x.onload = () => {
         try {
           const j = JSON.parse(x.responseText);
-          if (j.b && j.b !== "mxge27u2" && (!A.lay || A.lay.l === "nav" || A.lay.l === "wait")) location.replace(location.pathname + "?room=" + A.room + "&v=" + j.b);
+          if (j.b && j.b !== "mxgfusn1" && (!A.lay || A.lay.l === "nav" || A.lay.l === "wait")) location.replace(location.pathname + "?room=" + A.room + "&v=" + j.b);
         } catch (e) {
         }
       };
@@ -6458,7 +6515,7 @@
     buildShell();
     paintBar();
     if (!needsPermission()) startSensors();
-    log2("load", { secure: window.isSecureContext, DM: "DeviceMotionEvent" in window, app: A.app, room: !!A.room, w: window.innerWidth, h: window.innerHeight, prof: !!A.prof, build: "mxge27u2" });
+    log2("load", { secure: window.isSecureContext, DM: "DeviceMotionEvent" in window, app: A.app, room: !!A.room, w: window.innerWidth, h: window.innerHeight, prof: !!A.prof, build: "mxgfusn1" });
     setTimeout(() => log2("motion", { ok: sens.ok, n: sens.events, rot: sens.hasRot, lin: sens.hasLin, g: sens.G.map((v) => +v.toFixed(1)) }, "mo"), 4e3);
     if (!A.prof) showProfile(true);
     else if (A.room.length !== 4) showCode();
