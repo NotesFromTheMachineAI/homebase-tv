@@ -6221,7 +6221,7 @@
     });
   }
   function hello() {
-    return { t: "hi", id: A.id, n: A.prof.n, c: A.prof.c, f: A.prof.f, v: "3.0.0", cap: { m: sens.ok, app: A.app } };
+    return { t: "hi", id: A.id, n: A.prof.n, c: A.prof.c, f: A.prof.f, v: "3.1.0", cap: { m: sens.ok, app: A.app } };
   }
   function setStatus(s) {
     A.status = s;
@@ -6447,7 +6447,7 @@
       A.room = "";
       showCode();
     });
-    el2("p", "ver", s, "Homebase Remote 3.0.0" + (sens.ok ? "  motion ok" : "  no motion"));
+    el2("p", "ver", s, "Homebase Remote 3.1.0" + (sens.ok ? "  motion ok" : "  no motion"));
     item("Close", close, "");
   }
   function tick() {
@@ -6488,7 +6488,7 @@
       x.onload = () => {
         try {
           const j = JSON.parse(x.responseText);
-          if (j.b && j.b !== "mxgfusn1" && (!A.lay || A.lay.l === "nav" || A.lay.l === "wait")) location.replace(location.pathname + "?room=" + A.room + "&v=" + j.b);
+          if (j.b && j.b !== "mxggo28b" && (!A.lay || A.lay.l === "nav" || A.lay.l === "wait")) location.replace(location.pathname + "?room=" + A.room + "&v=" + j.b);
         } catch (e) {
         }
       };
@@ -6515,7 +6515,7 @@
     buildShell();
     paintBar();
     if (!needsPermission()) startSensors();
-    log2("load", { secure: window.isSecureContext, DM: "DeviceMotionEvent" in window, app: A.app, room: !!A.room, w: window.innerWidth, h: window.innerHeight, prof: !!A.prof, build: "mxgfusn1" });
+    log2("load", { secure: window.isSecureContext, DM: "DeviceMotionEvent" in window, app: A.app, room: !!A.room, w: window.innerWidth, h: window.innerHeight, prof: !!A.prof, build: "mxggo28b" });
     setTimeout(() => log2("motion", { ok: sens.ok, n: sens.events, rot: sens.hasRot, lin: sens.hasLin, g: sens.G.map((v) => +v.toFixed(1)) }, "mo"), 4e3);
     if (!A.prof) showProfile(true);
     else if (A.room.length !== 4) showCode();

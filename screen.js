@@ -2422,7 +2422,7 @@
   var LILAC = "#433D8B";
   var SUN = "#FFD23F";
   var CREAM = "#FFF7E6";
-  var ORD = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th"];
+  var ORD = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th", "11th", "12th", "13th", "14th", "15th", "16th"];
   function hexRgb(h) {
     const n = parseInt(h.slice(1), 16);
     return [n >> 16 & 255, n >> 8 & 255, n & 255];
@@ -7719,7 +7719,7 @@
     p.cap = m.cap || {};
     p.ver = m.v;
     if (!host() || !host().connected && now() - (host().dropAt || 0) > 4e3) setHost(p.id, "first");
-    send(p, { t: "wel", seat: p.seat, room: net.room, color: p.color, name: p.name, host: P.hostId === p.id, v: "3.0.0" });
+    send(p, { t: "wel", seat: p.seat, room: net.room, color: p.color, name: p.name, host: P.hostId === p.id, v: "3.1.0" });
     save();
     log("join", { seat: p.seat, isNew, n: phones().length, cap: p.cap, v: p.ver });
     emit2("join", p, { isNew, back });
@@ -7730,7 +7730,7 @@
     p.face = clamp(m.f | 0, 0, 7);
     p.color = freeColor(clamp(m.c | 0, 0, 7), p);
     if (!quiet) {
-      send(p, { t: "wel", seat: p.seat, room: net.room, color: p.color, name: p.name, host: P.hostId === p.id, v: "3.0.0" });
+      send(p, { t: "wel", seat: p.seat, room: net.room, color: p.color, name: p.name, host: P.hostId === p.id, v: "3.1.0" });
       save();
       emit2("change", "profile");
     }
@@ -8051,7 +8051,7 @@
   }
 
   // src/screen/games/common.js
-  var BOT_NAMES = ["Bolt", "Pip", "Dot", "Moss", "Juno", "Rex", "Kiki", "Zed"];
+  var BOT_NAMES = ["Bolt", "Pip", "Dot", "Moss", "Juno", "Rex", "Kiki", "Zed", "Nova", "Taco", "Ziggy", "Biscuit"];
   function makeBots(n, humans) {
     const used = humans.map((p) => p.color), names = shuffle(BOT_NAMES.slice()), out = [];
     for (let i = 0; i < n; i++) {
@@ -9668,7 +9668,7 @@
       c.restore();
     });
   }
-  var ITEMS = { boost: "Turbo Fizz", shield: "Bubble", goo: "Goo", ball: "Bouncer", cloud: "Rain Cloud" };
+  var ITEMS = { boost: "Turbo Fizz", shield: "Bubble", goo: "Goo", ball: "Bouncer", cloud: "Rain Cloud", coin: "Coin Bag", triple: "Triple Fizz", rush: "Rocket Rush", storm: "Zap" };
   var boxImg = () => sprite("tc-box", 160, 160, (c) => {
     const gr = c.createLinearGradient(20, 20, 140, 140);
     gr.addColorStop(0, "#45f0ff");
@@ -9723,6 +9723,20 @@
     } else if (id === "goo") g2.drawImage(gooImg(), x - r, y - r * 0.46, r * 2, r * 0.92);
     else if (id === "ball") g2.drawImage(ballImg(), x - r * 0.85, y - r * 0.85, r * 1.7, r * 1.7);
     else if (id === "cloud") cloudShape(g2, x, y - r * 0.1, r * 0.9, true);
+    else if (id === "coin") {
+      circle(g2, x - r * 0.3, y + r * 0.22, r * 0.48, "#e0a419");
+      circle(g2, x + r * 0.3, y + r * 0.22, r * 0.48, "#e0a419");
+      circle(g2, x, y - r * 0.25, r * 0.55, "#ffc93c");
+      circle(g2, x, y - r * 0.25, r * 0.34, "#ffe28a");
+    } else if (id === "triple") [-0.6, 0, 0.6].forEach((o) => {
+      const s = r * 0.55, cx = x + o * r;
+      poly(g2, [cx - s * 0.2, y - s * 0.9, cx + s * 0.55, y - s * 0.9, cx + s * 0.1, y - s * 0.12, cx + s * 0.6, y - s * 0.12, cx - s * 0.35, y + s * 0.95, cx - s * 0.05, y + s * 0.12, cx - s * 0.6, y + s * 0.12], SUN);
+    });
+    else if (id === "rush") {
+      poly(g2, [x, y - r, x + r * 0.4, y - r * 0.25, x + r * 0.4, y + r * 0.45, x - r * 0.4, y + r * 0.45, x - r * 0.4, y - r * 0.25], "#ff5d73");
+      circle(g2, x, y - r * 0.18, r * 0.18, CREAM);
+      poly(g2, [x - r * 0.32, y + r * 0.45, x + r * 0.32, y + r * 0.45, x, y + r], SUN);
+    } else if (id === "storm") poly(g2, [x + r * 0.1, y - r, x + r * 0.55, y - r, x + r * 0.12, y - r * 0.1, x + r * 0.5, y - r * 0.1, x - r * 0.38, y + r, x - r * 0.05, y + r * 0.1, x - r * 0.42, y + r * 0.1], "#c08bff");
   }
   function cloudShape(g2, x, y, r, rain) {
     if (rain) for (let i = 0; i < 3; i++) line(g2, x - r * 0.5 + i * r * 0.5, y + r * 0.45, x - r * 0.62 + i * r * 0.5, y + r * 0.9, "#45c4f9", Math.max(2, r * 0.12));
@@ -9819,7 +9833,7 @@
   };
   if (typeof document !== "undefined" && can3d()) {
     const s3 = document.createElement("script");
-    s3.src = "kart3d.js?b=mxgfusn1";
+    s3.src = "kart3d.js?b=mxggo28b";
     s3.async = true;
     document.head.appendChild(s3);
   }
@@ -10530,13 +10544,13 @@
   var kart_default = {
     id: "kart",
     name: "Turbo Circuit",
-    blurb: "Kart racing for up to four on a split screen, in full 3D on a PC. Drift for boosts, hit the pads, grab item boxes.",
+    blurb: "Twelve-kart racing for up to four on a split screen, in full 3D on a PC. Drift, slipstream, jump ramps, grab coins and items.",
     min: 1,
     max: 4,
     kind: "race",
     onDrop: "continue",
-    options: [{ id: "track", name: "Track", choices: THEMES.map((th) => th.name) }, { id: "cpu", name: "Computer karts", choices: ["Easy", "Normal", "Fast"], def: 1 }, { id: "look", name: "Look", choices: ["3D where it can", "Classic"] }],
-    howto: [["tilt", "Hold the phone sideways and tilt to steer. It accelerates by itself."], ["hold", "Hold DRIFT in a corner, let go for a boost"], ["tap", "ITEM uses what you picked up from a box"]],
+    options: [{ id: "track", name: "Track", choices: THEMES.map((th) => th.name) }, { id: "cpu", name: "Computer karts", choices: ["Easy", "Normal", "Fast"], def: 1 }, { id: "eng", name: "Engine", choices: ["Gentle", "Fast", "Turbo"], def: 1 }, { id: "look", name: "Look", choices: ["3D where it can", "Classic"] }],
+    howto: [["tilt", "Hold the phone sideways and tilt to steer. It accelerates by itself."], ["hold", "Hold DRIFT in a corner, let go for a boost"], ["tap", "ITEM uses what you picked up from a box"], ["hold", "Hold DRIFT just before GO for a rocket start. Press it off a ramp for a trick."]],
     cover(g2, w, h, t) {
       const th = THEMES[0];
       g2.drawImage(skyImg(th), 0, 0, w, h * 0.46);
@@ -13707,7 +13721,7 @@
   function drawFooter(g2, S3) {
     if (audioLocked()) text(g2, "Sound is off until someone presses a key on the TV remote or keyboard", 90, 1040, 24, rgba(CREAM, 0.5), "left", 500);
     else if (IS_PC) text(g2, "Keyboard: arrows move, Enter is OK, Esc is back. F11 leaves full screen, Alt+F4 closes Homebase.", 90, 1040, 22, rgba(CREAM, 0.45), "left", 500);
-    text(g2, "v3.0.0" + (S3.updateReady ? "  update ready" : ""), W - 90, 1040, 22, rgba(CREAM, 0.4), "right", 500);
+    text(g2, "v3.1.0" + (S3.updateReady ? "  update ready" : ""), W - 90, 1040, 22, rgba(CREAM, 0.4), "right", 500);
   }
   function ctrlIcon(g2, kind, x, y, s) {
     const ph = (rot) => {
@@ -14588,7 +14602,7 @@
       x.onload = () => {
         try {
           const j = JSON.parse(x.responseText);
-          if (j.b && j.b !== "mxgfusn1") {
+          if (j.b && j.b !== "mxggo28b") {
             S2.updateReady = true;
             S2.newBuild = j.b;
           }
@@ -14607,7 +14621,7 @@
     startNet();
     playMusic("menu");
     const b = backing();
-    log("load", { w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio || 1, bw: b.bw, bh: b.bh, rtc: !!window.RTCPeerConnection, ac: !!(window.AudioContext || window.webkitAudioContext), build: "mxgfusn1" });
+    log("load", { w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio || 1, bw: b.bw, bh: b.bh, rtc: !!window.RTCPeerConnection, ac: !!(window.AudioContext || window.webkitAudioContext), build: "mxggo28b" });
     if (document.fonts && document.fonts.load) {
       try {
         document.fonts.load("700 30px Fredoka");
