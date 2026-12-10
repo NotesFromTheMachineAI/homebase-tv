@@ -7719,7 +7719,7 @@
     p.cap = m.cap || {};
     p.ver = m.v;
     if (!host() || !host().connected && now() - (host().dropAt || 0) > 4e3) setHost(p.id, "first");
-    send(p, { t: "wel", seat: p.seat, room: net.room, color: p.color, name: p.name, host: P.hostId === p.id, v: "3.6.0" });
+    send(p, { t: "wel", seat: p.seat, room: net.room, color: p.color, name: p.name, host: P.hostId === p.id, v: "3.7.0" });
     save();
     log("join", { seat: p.seat, isNew, n: phones().length, cap: p.cap, v: p.ver });
     emit2("join", p, { isNew, back });
@@ -7730,7 +7730,7 @@
     p.face = clamp(m.f | 0, 0, 7);
     p.color = freeColor(clamp(m.c | 0, 0, 7), p);
     if (!quiet) {
-      send(p, { t: "wel", seat: p.seat, room: net.room, color: p.color, name: p.name, host: P.hostId === p.id, v: "3.6.0" });
+      send(p, { t: "wel", seat: p.seat, room: net.room, color: p.color, name: p.name, host: P.hostId === p.id, v: "3.7.0" });
       save();
       emit2("change", "profile");
     }
@@ -9833,7 +9833,7 @@
   };
   if (typeof document !== "undefined" && can3d()) {
     const s3 = document.createElement("script");
-    s3.src = "kart3d.js?b=mxgns3j9";
+    s3.src = "kart3d.js?b=mxh8iys8";
     s3.async = true;
     document.head.appendChild(s3);
   }
@@ -13498,6 +13498,35 @@
 
   // src/screen/games/index.js
   var GAMES = [kart_default].concat(words_default, [bowling_default, tennis_default, golf_default, boxing_default, sumo_default, paint_default, coins_default, flap_default, tug_default, trail_default, target_default, dash_default, quickdraw_default, copycat_default]);
+  var CUSTOM = {
+    id: "custom",
+    name: "Customize",
+    link: "custom.html",
+    blurb: "Rename the drivers and tracks, change colors, stats and race rules, or drop in your own 3D kart models.",
+    min: 1,
+    max: 8,
+    kind: "mode",
+    cover(g2, w, h, t) {
+      g2.fillStyle = "#2E236C";
+      g2.fillRect(0, 0, w, h);
+      const cs = ["#FF5D73", "#FFD23F", "#45C4FF"];
+      for (let i = 0; i < 3; i++) {
+        const y = h * (0.28 + i * 0.22), x = w * (0.5 + 0.3 * Math.sin(t * 1.4 + i * 2));
+        g2.fillStyle = "rgba(255,255,255,0.18)";
+        g2.fillRect(w * 0.14, y - h * 0.025, w * 0.72, h * 0.05);
+        g2.fillStyle = cs[i];
+        g2.beginPath();
+        g2.arc(Math.max(w * 0.18, Math.min(w * 0.82, x)), y, h * 0.07, 0, 7);
+        g2.fill();
+      }
+    },
+    create() {
+      return { layout: () => ({ l: "wait", o: {} }), update() {
+      }, draw() {
+      }, input() {
+      } };
+    }
+  };
   var PARTY = {
     id: "party",
     name: "Party Mode",
@@ -13722,7 +13751,7 @@
   function drawFooter(g2, S3) {
     if (audioLocked()) text(g2, "Sound is off until someone presses a key on the TV remote or keyboard", 90, 1040, 24, rgba(CREAM, 0.5), "left", 500);
     else if (IS_PC) text(g2, "Keyboard: arrows move, Enter is OK, Esc is back. F11 leaves full screen, Alt+F4 closes Homebase.", 90, 1040, 22, rgba(CREAM, 0.45), "left", 500);
-    text(g2, "v3.6.0" + (S3.updateReady ? "  update ready" : ""), W - 90, 1040, 22, rgba(CREAM, 0.4), "right", 500);
+    text(g2, "v3.7.0" + (S3.updateReady ? "  update ready" : ""), W - 90, 1040, 22, rgba(CREAM, 0.4), "right", 500);
   }
   function ctrlIcon(g2, kind, x, y, s) {
     const ph = (rot) => {
@@ -13915,7 +13944,7 @@
     dt: 0,
     focus: 0,
     railX: 0,
-    cards: [PARTY].concat(GAMES),
+    cards: [PARTY, CUSTOM].concat(GAMES),
     def: null,
     game: null,
     playing: [],
@@ -14224,6 +14253,10 @@
   function openIntro(def2) {
     if (def2.id === "party") {
       startParty();
+      return;
+    }
+    if (def2.link) {
+      location.href = def2.link + location.search;
       return;
     }
     S2.def = def2;
@@ -14604,7 +14637,7 @@
       x.onload = () => {
         try {
           const j = JSON.parse(x.responseText);
-          if (j.b && j.b !== "mxgns3j9") {
+          if (j.b && j.b !== "mxh8iys8") {
             S2.updateReady = true;
             S2.newBuild = j.b;
           }
@@ -14623,7 +14656,7 @@
     startNet();
     playMusic("menu");
     const b = backing();
-    log("load", { w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio || 1, bw: b.bw, bh: b.bh, rtc: !!window.RTCPeerConnection, ac: !!(window.AudioContext || window.webkitAudioContext), build: "mxgns3j9" });
+    log("load", { w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio || 1, bw: b.bw, bh: b.bh, rtc: !!window.RTCPeerConnection, ac: !!(window.AudioContext || window.webkitAudioContext), build: "mxh8iys8" });
     if (document.fonts && document.fonts.load) {
       try {
         document.fonts.load("700 30px Fredoka");
